@@ -117,6 +117,18 @@ export const admins = pgTable('admins', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+// روابط تعيين كلمة مرور جديدة يُنشئها مدير مسجل (تُحفظ مجزأة sha256 وتصلح ساعة واحدة)
+export const passwordResetTokens = pgTable('password_reset_tokens', {
+  id: serial('id').primaryKey(),
+  adminId: integer('admin_id')
+    .notNull()
+    .references(() => admins.id, { onDelete: 'cascade' }),
+  tokenHash: text('token_hash').notNull(),
+  expiresAt: timestamp('expires_at', { withTimezone: true }).notNull(),
+  usedAt: timestamp('used_at', { withTimezone: true }),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 export const media = pgTable('media', {
   id: serial('id').primaryKey(),
   data: text('data').notNull().default(''), // base64 (وضع الاحتياطي المحلي)

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { adminFetch } from '../../../../lib/adminApi';
 import { useToast } from '../../../../lib/toast';
 import { ORDER_STATUSES } from '../../../../lib/data';
@@ -19,18 +19,64 @@ export default function AdminOrdersPage() {
   const [status, setStatus] = useState('');
   const [search, setSearch] = useState('');
   const [selected, setSelected] = useState<any>(null);
+  const [checkedIds, setCheckedIds] = useState<number[]>([]);
+  const [bulkStatus, setBulkStatus] = useState('');
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const isNewList = useRef<boolean>(true);
+  const prevPendingRef = useRef<Set<number>>(new Set());
+
+  // نغمة تنبيه بسيطة عند وصول طلب جديد (Web Audio API — بدون ملفات خارجية)
+  const playNewOrderSound = () => {
+    try {
+      const Ctx = window.AudioContext || (window as any).webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      [880, 1174, 880].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.18;
+        gain.gain.setValueAtTime(0.12, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.16);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(t); osc.stop(t + 0.18);
+      });
+    } catch {}
+  };
 
   const load = async () => {
     setLoading(true);
     const params = new URLSearchParams();
     if (status) params.set('status', status);
     if (search) params.set('search', search);
-    try { setOrders(await adminFetch(`/api/admin/orders?${params.toString()}`)); }
-    catch (e: any) { toast(e.message, 'error'); }
+    try {
+      const list: any[] = await adminFetch(`/api/admin/orders?${params.toString()}`);
+      // تنبيه صوتي عند وصول طلبات جديدة «بانتظار التأكيد» (بعد أول تحميل)
+      if (!isNewList.current) {
+        const fresh = list.filter((o) => o.status === 'pending' && !prevPendingRef.current.has(o.id));
+        if (fresh.length > 0) playNewOrderSound();
+      }
+      prevPendingRef.current = new Set(list.filter((o) => o.status === 'pending').map((o) => o.id));
+      setOrders(list);
+      setCheckedIds((prev) => prev.filter((id) => list.some((o) => o.id === id)));
+    } catch (e: any) { toast(e.message, 'error'); }
     setLoading(false);
   };
 
   useEffect(() => { load(); }, [status, search]);
+
+  // بعد أول تحميل نفعّل التنبيه الصوتي للطلبات القادمة
+  useEffect(() => {
+    if (!loading && orders.length >= 0) isNewList.current = false;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+
+  // تحديث تلقائي كل 30 ثانية لالتقاط الطلبات الجديدة دون إعادة تحميل الصفحة
+  useEffect(() => {
+    const t = setInterval(() => { load(); }, 30000);
+    return () => clearInterval(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     const s = new URLSearchParams(window.location.search).get('status');
@@ -57,6 +103,28 @@ export default function AdminOrdersPage() {
     } catch (e: any) { toast(e.message, 'error'); }
   };
 
+  const toggleCheck = (id: number) =>
+    setCheckedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const toggleAll = () =>
+    setCheckedIds((prev) => (prev.length === orders.length ? [] : orders.map((o) => o.id)));
+
+  const applyBulk = async () => {
+    if (!bulkStatus || bulkBusy || checkedIds.length === 0) return;
+    if (!confirm(`تطبيق «${label(bulkStatus)}» على ${checkedIds.length} طلب؟`)) return;
+    setBulkBusy(true);
+    let ok = 0;
+    for (const id of checkedIds) {
+      try {
+        await adminFetch(`/api/admin/orders/${id}`, { method: 'PUT', body: JSON.stringify({ status: bulkStatus }) });
+        ok++;
+      } catch {}
+    }
+    toast(`تم تحديث ${ok} من ${checkedIds.length} طلب`);
+    setCheckedIds([]);
+    setBulkBusy(false);
+    load();
+  };
+
   const label = (v: string) => ORDER_STATUSES.find((s) => s.value === v)?.label || v;
 
   return (
@@ -79,13 +147,30 @@ export default function AdminOrdersPage() {
         </div>
       </div>
 
+      {checkedIds.length > 0 && (
+        <div className="filters" style={{ alignItems: 'end', background: 'var(--primary-light)' }}>
+          <div>
+            <label>تغيير حالة {checkedIds.length} طلب محدد دفعة واحدة</label>
+            <select value={bulkStatus} onChange={(e) => setBulkStatus(e.target.value)}>
+              <option value="">اختر الحالة الجديدة...</option>
+              {ORDER_STATUSES.map((st) => <option key={st.value} value={st.value}>{st.label}</option>)}
+            </select>
+          </div>
+          <button className="btn btn-primary" onClick={applyBulk} disabled={!bulkStatus || bulkBusy}>
+            {bulkBusy ? 'جاري التطبيق...' : `تطبيق على الكل (${checkedIds.length})`}
+          </button>
+          <button className="btn btn-ghost" onClick={() => setCheckedIds([])}>إلغاء التحديد</button>
+        </div>
+      )}
+
       {loading ? <div className="skeleton" style={{ height: 300 }} /> : (
         <div className="table-wrap">
           <table className="admin-table">
-            <thead><tr><th>رقم الطلب</th><th>العميل</th><th>المحافظة</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th><input type="checkbox" checked={orders.length > 0 && checkedIds.length === orders.length} onChange={toggleAll} aria-label="تحديد كل الطلبات" /></th><th>رقم الطلب</th><th>العميل</th><th>المحافظة</th><th>الإجمالي</th><th>الدفع</th><th>الحالة</th><th>إجراءات</th></tr></thead>
             <tbody>
               {orders.map((o) => (
                 <tr key={o.id}>
+                  <td><input type="checkbox" checked={checkedIds.includes(o.id)} onChange={() => toggleCheck(o.id)} aria-label={`تحديد الطلب ${o.orderNumber}`} /></td>
                   <td><span dir="ltr" style={{ fontWeight: 700 }}>{o.orderNumber}</span><div style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>{formatDate(o.createdAt)}</div></td>
                   <td>{o.customerName}<div style={{ color: 'var(--muted)', fontSize: '0.82rem' }}>{o.phone}</div></td>
                   <td>{o.governorate}</td>
@@ -97,11 +182,19 @@ export default function AdminOrdersPage() {
                       <button className="btn btn-green btn-sm" onClick={() => setSelected(o)}>التفاصيل</button>
                       <a className="btn btn-ghost btn-sm" href={`/admin/orders/${o.id}/invoice`} target="_blank" rel="noreferrer">فاتورة</a>
                       <a className="btn btn-whatsapp btn-sm" href={customerWhatsApp(o.phone)} target="_blank" rel="noreferrer">واتساب العميل</a>
+                      <select
+                        value={o.status}
+                        onChange={(e) => updateStatus(o.id, e.target.value)}
+                        aria-label="تغيير حالة سريع"
+                        style={{ padding: '6px 8px', fontSize: '0.82rem' }}
+                      >
+                        {ORDER_STATUSES.map((st) => <option key={st.value} value={st.value}>{st.label}</option>)}
+                      </select>
                     </div>
                   </td>
                 </tr>
               ))}
-              {orders.length === 0 && <tr><td colSpan={7} className="text-center">لا توجد طلبات مطابقة</td></tr>}
+              {orders.length === 0 && <tr><td colSpan={8} className="text-center">لا توجد طلبات مطابقة</td></tr>}
             </tbody>
           </table>
         </div>

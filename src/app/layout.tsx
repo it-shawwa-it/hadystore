@@ -3,6 +3,7 @@ import { headers } from 'next/headers';
 import Link from 'next/link';
 import './globals.css';
 import { CartProvider } from '@/lib/cart';
+import { FavoritesProvider } from '@/lib/favorites';
 import { ToastProvider } from '@/lib/toast';
 import StoreChrome from '@/components/StoreChrome';
 import Logo from '@/components/Logo';
@@ -63,6 +64,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
       <body>
         <ToastProvider>
           <CartProvider>
+            <FavoritesProvider>
             {maintenance ? (
               <div className="container">
                 <div className="form-card text-center" style={{ marginTop: 80, padding: 48 }}>
@@ -91,6 +93,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             ) : (
               <StoreChrome settings={settings}>{children}</StoreChrome>
             )}
+            </FavoritesProvider>
           </CartProvider>
         </ToastProvider>
       </body>

@@ -120,6 +120,16 @@ CREATE TABLE admins (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- روابط تعيين كلمة المرور (تُنشأ من لوحة التحكم، صالحة ساعة واحدة)
+CREATE TABLE password_reset_tokens (
+  id SERIAL PRIMARY KEY,
+  admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- آراء العملاء
 CREATE TABLE testimonials (
   id SERIAL PRIMARY KEY,
@@ -168,6 +178,7 @@ ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ALTER TABLE coupons ENABLE ROW LEVEL SECURITY;
 ALTER TABLE store_settings ENABLE ROW LEVEL SECURITY;
 ALTER TABLE admins ENABLE ROW LEVEL SECURITY;
+ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscribers ENABLE ROW LEVEL SECURITY;
@@ -214,3 +225,18 @@ CREATE POLICY "authenticated delete product images"
 CREATE POLICY "authenticated read receipts"
   ON storage.objects FOR SELECT TO authenticated
   USING (bucket_id = 'receipts');
+
+
+-- ============================================================
+-- Migration للمشاريع المنشأة قبل إضافة روابط تعيين كلمة المرور:
+-- نفّذ الكتلة التالية فقط في SQL Editor (آمنة للتكرار):
+-- ============================================================
+CREATE TABLE IF NOT EXISTS password_reset_tokens (
+  id SERIAL PRIMARY KEY,
+  admin_id INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
+  token_hash TEXT NOT NULL,
+  expires_at TIMESTAMPTZ NOT NULL,
+  used_at TIMESTAMPTZ,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;

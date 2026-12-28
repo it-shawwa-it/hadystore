@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { ORDER_STATUSES } from '@/lib/data';
 import { money, formatDate } from '@/lib/format';
 
@@ -13,6 +13,14 @@ export default function TrackPage() {
   const [result, setResult] = useState<any>(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    try {
+      const last = JSON.parse(localStorage.getItem('hadi-last-order') || '{}');
+      if (last.orderNumber) setOrderNumber(last.orderNumber);
+      if (last.phone) setPhone(last.phone);
+    } catch {}
+  }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();

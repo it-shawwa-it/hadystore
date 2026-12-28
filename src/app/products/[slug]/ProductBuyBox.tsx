@@ -14,6 +14,7 @@ export default function ProductBuyBox({ product }: { product: any }) {
   const [size, setSize] = useState(product.sizes?.[0] || '');
   const [color, setColor] = useState(product.colors?.[0] || '');
   const [qty, setQty] = useState(1);
+  const [lightbox, setLightbox] = useState(false);
   const out = product.stock <= 0;
 
   const buildItem = () => ({
@@ -23,6 +24,7 @@ export default function ProductBuyBox({ product }: { product: any }) {
     price: product.price,
     image: images[0].url,
     quantity: qty,
+    stock: product.stock,
     size: size || undefined,
     color: color || undefined,
   });
@@ -42,7 +44,7 @@ export default function ProductBuyBox({ product }: { product: any }) {
 
   return (
     <div>
-      <div className="gallery-main">
+      <div className="gallery-main" onClick={() => setLightbox(true)} style={{ cursor: 'zoom-in' }} title="اضغط لتكبير الصورة">
         <img src={images[active].url} alt={product.name} />
       </div>
       {images.length > 1 && (
@@ -90,6 +92,18 @@ export default function ProductBuyBox({ product }: { product: any }) {
           ⚡ اشترِ الآن
         </button>
       </div>
+      {lightbox && (
+        <div className="lightbox" onClick={() => setLightbox(false)} role="dialog" aria-label="تكبير الصورة">
+          <button type="button" className="lightbox-close" aria-label="إغلاق" onClick={() => setLightbox(false)}>✕</button>
+          {images.length > 1 && (
+            <button type="button" className="lightbox-nav prev" aria-label="الصورة السابقة" onClick={(e) => { e.stopPropagation(); setActive((active - 1 + images.length) % images.length); }}>‹</button>
+          )}
+          <img src={images[active].url} alt={product.name} onClick={(e) => e.stopPropagation()} />
+          {images.length > 1 && (
+            <button type="button" className="lightbox-nav next" aria-label="الصورة التالية" onClick={(e) => { e.stopPropagation(); setActive((active + 1) % images.length); }}>›</button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { eq } from 'drizzle-orm';
 import { db } from '@/lib/store';
 import * as schema from '@/db/schema';
-import { verifyPassword, signSession, SESSION_COOKIE } from '@/lib/auth';
+import { verifyPassword, signSession, SESSION_COOKIE, sessionCookieAttrs } from '@/lib/auth';
 import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -20,10 +20,11 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: 'بيانات الدخول غير صحيحة' }, { status: 401 });
   const token = await signSession({ id: rows[0].id, email: rows[0].email });
   const res = NextResponse.json({ ok: true });
+  const attrs = sessionCookieAttrs(req);
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,
-    sameSite: 'lax',
-    secure: process.env.NODE_ENV === 'production',
+    sameSite: attrs.sameSite,
+    secure: attrs.secure,
     path: '/',
     maxAge: 7 * 24 * 60 * 60,
   });

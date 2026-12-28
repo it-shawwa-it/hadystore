@@ -30,6 +30,18 @@ export default function AdminHomePage() {
   return (
     <div>
       <h1>📊 لوحة التحكم</h1>
+      {Number(stats.newOrders || 0) > 0 && (
+        <div className="alert alert-success" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <span>🔔 لديك <strong>{stats.newOrders}</strong> طلب جديد بانتظار التأكيد — راجِعها الآن وابدأ تجهيزها.</span>
+          <Link href="/admin/orders?status=pending" className="btn btn-primary btn-sm">عرض الطلبات الجديدة ←</Link>
+        </div>
+      )}
+      {stats.lowStock?.some((p: any) => p.stock === 0) && (
+        <div className="alert alert-error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <span>⛔ توجد منتجات نفد مخزونها تماماً ولن تظهر للبيع — حدّث الكميات من صفحة المنتجات.</span>
+          <Link href="/admin/products" className="btn btn-danger btn-sm">تحديث المخزون</Link>
+        </div>
+      )}
       <div className="stats-grid">
         <div className="stat-card"><div className="num">{money(stats.totalSales)}</div><div className="lbl">إجمالي المبيعات (المسلمة)</div></div>
         <div className="stat-card"><div className="num">{stats.todayOrders}</div><div className="lbl">طلبات اليوم</div></div>
@@ -104,7 +116,7 @@ export default function AdminHomePage() {
           {stats.lowStock?.length ? (
             stats.lowStock.map((p: any) => (
               <div key={p.id} className="summary-row">
-                <span>{p.name}</span>
+                <Link href="/admin/products" style={{ fontWeight: 600 }}>{p.name}</Link>
                 <strong style={{ color: p.stock === 0 ? 'var(--danger)' : 'var(--accent-dark)' }}>{p.stock} قطعة</strong>
               </div>
             ))

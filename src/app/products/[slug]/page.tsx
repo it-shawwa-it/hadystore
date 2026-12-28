@@ -6,6 +6,7 @@ import { money, discountPercent } from '@/lib/format';
 import { productInquiryMessage, whatsappLink } from '@/lib/whatsapp';
 import ProductCard from '@/components/ProductCard';
 import ProductBuyBox from './ProductBuyBox';
+import FavoriteButton from '@/components/FavoriteButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,6 +101,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
                 💬 اطلب عبر واتساب
               </a>
             )}
+            <FavoriteButton product={{ id: product.id, name: product.name, slug: product.slug, price: product.price, oldPrice: product.oldPrice, stock: product.stock, image: product.images?.[0]?.url || '/placeholder.svg' }} />
           </div>
           <p style={{ color: 'var(--muted)', fontSize: '0.88rem', marginTop: 12 }}>
             💵 الدفع عند الاستلام أو فودافون كاش — 🚚 توصيل لجميع المحافظات — ↩️ استبدال واسترجاع خلال 14 يوماً

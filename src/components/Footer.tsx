@@ -99,6 +99,7 @@ export default function Footer({ settings }: { settings: Record<string, string> 
             <h4>روابط سريعة</h4>
             <Link href="/products">المنتجات</Link>
             <Link href="/track">تتبع طلبك</Link>
+            <Link href="/favorites">المفضلة ❤️</Link>
             <Link href="/about">من نحن</Link>
             <Link href="/contact">تواصل معنا</Link>
           </div>

@@ -9,6 +9,7 @@ export type CartItem = {
   price: number;
   image: string;
   quantity: number;
+  stock?: number;
   size?: string;
   color?: string;
 };
@@ -50,18 +51,27 @@ export function CartProvider({ children }: { children: ReactNode }) {
   }, [items, loaded]);
 
   const value = useMemo<CartCtx>(() => {
+    const clampQty = (item: CartItem, qty: number) =>
+      item.stock != null ? Math.min(qty, Math.max(1, item.stock)) : qty;
     const add = (item: CartItem) => {
       setItems((prev) => {
         const k = cartKey(item);
         const found = prev.find((p) => cartKey(p) === k);
-        if (found) return prev.map((p) => (cartKey(p) === k ? { ...p, quantity: p.quantity + item.quantity } : p));
-        return [...prev, item];
+        if (found)
+          return prev.map((p) =>
+            cartKey(p) === k ? { ...p, stock: item.stock ?? p.stock, quantity: clampQty(item, p.quantity + item.quantity) } : p,
+          );
+        return [...prev, { ...item, quantity: clampQty(item, item.quantity) }];
       });
       setOpen(true);
     };
     const remove = (key: string) => setItems((prev) => prev.filter((p) => cartKey(p) !== key));
     const setQty = (key: string, qty: number) =>
-      setItems((prev) => (qty <= 0 ? prev.filter((p) => cartKey(p) !== key) : prev.map((p) => (cartKey(p) === key ? { ...p, quantity: qty } : p))));
+      setItems((prev) =>
+        qty <= 0
+          ? prev.filter((p) => cartKey(p) !== key)
+          : prev.map((p) => (cartKey(p) === key ? { ...p, quantity: p.stock != null ? Math.min(qty, Math.max(1, p.stock)) : qty } : p)),
+      );
     const clear = () => setItems([]);
     const count = items.reduce((s, i) => s + i.quantity, 0);
     const subtotal = items.reduce((s, i) => s + i.price * i.quantity, 0);

@@ -1,11 +1,25 @@
+import { sessionSecretString } from './secret';
 import { SignJWT, jwtVerify } from 'jose';
 import { scryptSync, randomBytes, timingSafeEqual } from 'crypto';
 import { cookies } from 'next/headers';
 
 export const SESSION_COOKIE = 'admin_session';
 
+// سمات كوكي الجلسة حسب بروتوكول الطلب الفعلي:
+// - HTTPS (أو خلف بروكسي أنهى TLS): SameSite=None + Secure لتعمل الجلسة داخل إطارات المعاينة cross-site
+// - HTTP مباشر (تطوير محلي): SameSite=Lax دون Secure حتى يحفظ المتصفح الكوكي أصلاً
+export function sessionCookieAttrs(req: { headers: Headers; nextUrl?: { protocol?: string } }): { sameSite: 'none' | 'lax'; secure: boolean } {
+  const proto = (req.headers.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
+  const behindProxy = !!(req.headers.get('x-forwarded-host') || req.headers.get('x-forwarded-for'));
+  const https =
+    proto === 'https' ||
+    req.nextUrl?.protocol === 'https:' ||
+    (proto === '' && behindProxy && process.env.NODE_ENV === 'production');
+  return https ? { sameSite: 'none', secure: true } : { sameSite: 'lax', secure: false };
+}
+
 function secret(): Uint8Array {
-  const s = process.env.AUTH_SECRET || 'dev-only-secret-change-in-production-32chars';
+  const s = sessionSecretString();
   return new TextEncoder().encode(s);
 }
 

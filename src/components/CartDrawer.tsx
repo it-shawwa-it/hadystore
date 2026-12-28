@@ -1,11 +1,17 @@
 'use client';
 
 import Link from 'next/link';
+import { useEffect, useState } from 'react';
 import { useCart, cartKey } from '@/lib/cart';
 import { money } from '@/lib/format';
 
 export default function CartDrawer() {
   const { items, open, setOpen, setQty, remove, subtotal } = useCart();
+  const [freeThreshold, setFreeThreshold] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    fetch('/api/settings').then((r) => r.json()).then((s) => setFreeThreshold(Number(s.free_shipping_threshold || 0))).catch(() => {});
+  }, [open]);
 
   if (!open) return null;
 
@@ -52,6 +58,16 @@ export default function CartDrawer() {
         </div>
         {items.length > 0 && (
           <div className="drawer-foot">
+            {freeThreshold > 0 && (
+              <div className="ship-progress">
+                {subtotal >= freeThreshold ? (
+                  <span style={{ color: 'var(--success)', fontWeight: 700 }}>🎉 مبروك! حصلت على الشحن المجاني لهذا الطلب</span>
+                ) : (
+                  <span>أضف منتجات بقيمة <strong>{money(freeThreshold - subtotal)}</strong> لتحصل على <strong>شحن مجاني</strong></span>
+                )}
+                <div className="bar"><div className="bar-fill" style={{ width: `${Math.min(100, (subtotal / freeThreshold) * 100)}%` }} /></div>
+              </div>
+            )}
             <div className="summary-row">
               <span>المجموع الفرعي</span>
               <strong>{money(subtotal)}</strong>

@@ -19,6 +19,17 @@ const MAIN_KEYS = [
   'maintenance_mode', 'maintenance_message',
 ];
 
+const QUICK_NAV = [
+  { id: 'identity', label: 'الهوية والشعار' },
+  { id: 'contact', label: 'التواصل والسوشيال' },
+  { id: 'home', label: 'الصفحة الرئيسية' },
+  { id: 'payments', label: 'الدفع وواتساب' },
+  { id: 'pages', label: 'صفحات المحتوى' },
+  { id: 'seo', label: 'SEO والصيانة' },
+  { id: 'shipping', label: 'الشحن' },
+];
+const jumpTo = (id: string) => document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
 export default function AdminSettingsPage() {
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -136,9 +147,16 @@ export default function AdminSettingsPage() {
     <div>
       <h1>⚙️ إعدادات المتجر — التحكم الكامل في المحتوى</h1>
 
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 18, position: 'sticky', top: 8, zIndex: 5, background: 'var(--bg)', padding: '10px 0' }}>
+        {QUICK_NAV.map((n) => (
+          <button key={n.id} type="button" className="btn btn-ghost btn-sm" onClick={() => jumpTo(n.id)}>⬇ {n.label}</button>
+        ))}
+        <button type="button" className="btn btn-primary btn-sm" onClick={(e) => saveMain(e as any)} >💾 حفظ كل الإعدادات</button>
+      </div>
+
       <form onSubmit={saveMain}>
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 16 }}>🎨 هوية المتجر والشعار</h3>
+          <h3 id="identity" style={{ marginBottom: 16 , scrollMarginTop: '110px' }}>🎨 هوية المتجر والشعار</h3>
           {uploadBox('شعار المتجر (اتركه فارغاً لاستخدام اللوجو الافتراضي الجاهز)', 'logo_url')}
           <div className="form-row">
             <div className="form-group"><label>اسم المتجر</label><input value={store.store_name || ''} onChange={(e) => set('store_name', e.target.value)} /></div>
@@ -147,7 +165,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 16 }}>📞 بيانات التواصل والسوشيال ميديا</h3>
+          <h3 id="contact" style={{ marginBottom: 16 , scrollMarginTop: '110px' }}>📞 بيانات التواصل والسوشيال ميديا</h3>
           <div className="form-row">
             <div className="form-group"><label>البريد الإلكتروني</label><input value={store.store_email || ''} onChange={(e) => set('store_email', e.target.value)} dir="ltr" /></div>
             <div className="form-group"><label>رقم الهاتف</label><input value={store.store_phone || ''} onChange={(e) => set('store_phone', e.target.value)} /></div>
@@ -178,7 +196,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 16 }}>🏠 الصفحة الرئيسية</h3>
+          <h3 id="home" style={{ marginBottom: 16 , scrollMarginTop: '110px' }}>🏠 الصفحة الرئيسية</h3>
           <div className="form-group"><label>نص شريط العروض أعلى الموقع (اتركه فارغاً لإخفائه)</label><input value={store.promo_text || ''} onChange={(e) => set('promo_text', e.target.value)} /></div>
           <div className="form-row">
             <div className="form-group"><label>عنوان البانر الرئيسي</label><input value={store.hero_title || ''} onChange={(e) => set('hero_title', e.target.value)} /></div>
@@ -207,7 +225,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 12 }}>💳 الدفع والشحن</h3>
+          <h3 id="payments" style={{ marginBottom: 12 , scrollMarginTop: '110px' }}>💳 الدفع والشحن</h3>
           {toggleRow('الدفع عند الاستلام (COD)', 'enable_cod', 'عند الإيقاف يختفي الخيار من صفحة الدفع ولا يقبله السيرفر')}
           {toggleRow('الدفع بفودافون كاش', 'enable_vodafone', 'يتطلب ضبط رقم المحفظة أعلى، والعميل يرفع صورة الإيصال إلزامياً')}
           <div className="form-group" style={{ marginTop: 12 }}><label>تعليمات الدفع عند الاستلام (تظهر للعميل)</label><input value={store.cod_instructions || ''} onChange={(e) => set('cod_instructions', e.target.value)} /></div>
@@ -216,7 +234,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 12 }}>💬 إعدادات واتساب والرسائل</h3>
+          <h3 id="whatsapp" style={{ marginBottom: 12 , scrollMarginTop: '110px' }}>💬 إعدادات واتساب والرسائل</h3>
           {toggleRow('الزر العائم لواتساب أسفل الموقع', 'whatsapp_float_enabled')}
           <div className="form-group" style={{ marginTop: 10 }}><label>رسالة الزر العائم والفوتر العامة</label><input value={store.whatsapp_general_message || ''} onChange={(e) => set('whatsapp_general_message', e.target.value)} /></div>
           <div className="form-group">
@@ -228,7 +246,7 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 8 }}>📄 محتوى الصفحات الثابتة</h3>
+          <h3 id="pages" style={{ marginBottom: 8 , scrollMarginTop: '110px' }}>📄 محتوى الصفحات الثابتة</h3>
           <div className="alert alert-info">التنسيق: سطر يبدأ بـ «## » = عنوان، وسطر يبدأ بـ «- » = نقطة قائمة، وأي سطر آخر = فقرة.</div>
           {contentArea('صفحة «من نحن»', 'about_content', 9)}
           {contentArea('مقدمة سياسة الشحن', 'shipping_intro', 6)}
@@ -238,14 +256,14 @@ export default function AdminSettingsPage() {
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 16 }}>🔍 SEO — ظهور الموقع في جوجل والمشاركة</h3>
+          <h3 id="seo" style={{ marginBottom: 16 , scrollMarginTop: '110px' }}>🔍 SEO — ظهور الموقع في جوجل والمشاركة</h3>
           <div className="form-group"><label>عنوان الموقع في نتائج البحث (اتركه فارغاً لاستخدام اسم المتجر)</label><input value={store.seo_title || ''} onChange={(e) => set('seo_title', e.target.value)} /></div>
           <div className="form-group"><label>وصف الموقع في نتائج البحث والمشاركة</label><textarea rows={2} value={store.seo_description || ''} onChange={(e) => set('seo_description', e.target.value)} /></div>
           {uploadBox('صورة المشاركة على واتساب/فيسبوك (OG Image)', 'seo_og_image')}
         </div>
 
         <div className="form-card mb-2">
-          <h3 style={{ marginBottom: 12 }}>🚧 وضع الصيانة</h3>
+          <h3 id="maintenance" style={{ marginBottom: 12 , scrollMarginTop: '110px' }}>🚧 وضع الصيانة</h3>
           {toggleRow('تفعيل وضع الصيانة', 'maintenance_mode', 'يظهر للزوار شاشة «الموقع في الصيانة» بدل المتجر — لوحة التحكم تظل متاحة دائماً')}
           <div className="form-group" style={{ marginTop: 10 }}><label>رسالة الصيانة</label><textarea rows={2} value={store.maintenance_message || ''} onChange={(e) => set('maintenance_message', e.target.value)} /></div>
         </div>
@@ -254,7 +272,7 @@ export default function AdminSettingsPage() {
       </form>
 
       <form className="form-card mb-2" onSubmit={saveShipping}>
-        <h3 style={{ marginBottom: 8 }}>🚚 مصاريف الشحن لكل محافظة</h3>
+        <h3 id="shipping" style={{ marginBottom: 8 , scrollMarginTop: '110px' }}>🚚 مصاريف الشحن لكل محافظة</h3>
         <p style={{ color: 'var(--muted)', marginBottom: 16 }}>تُطبق القيم هنا فوراً في صفحة إتمام الطلب وصفحة سياسة الشحن.</p>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill,minmax(180px,1fr))', gap: 12 }}>
           {GOVERNORATES.map((g) => (
@@ -268,13 +286,13 @@ export default function AdminSettingsPage() {
       </form>
 
       <div className="form-card mb-2">
-        <h3 style={{ marginBottom: 8 }}>💬 آراء العملاء</h3>
+        <h3 style={{ marginBottom: 8 }}>💬 آراء العملاء — تُدار من صفحة «آراء العملاء» المستقلة</h3>
         <p style={{ color: 'var(--muted)', marginBottom: 12 }}>تُدار الآراء الظاهرة في الصفحة الرئيسية من صفحة مستقلة:</p>
         <Link href="/admin/testimonials" className="btn btn-green">فتح إدارة آراء العملاء ←</Link>
       </div>
 
       <form className="form-card" onSubmit={changePassword}>
-        <h3 style={{ marginBottom: 16 }}>🔐 تغيير كلمة مرور المدير</h3>
+        <h3 id="password" style={{ marginBottom: 16 , scrollMarginTop: '110px' }}>🔐 تغيير كلمة مرور المدير</h3>
         <div className="form-row">
           <div className="form-group"><label>كلمة المرور الحالية</label><input type="password" value={pw.currentPassword} onChange={(e) => setPw({ ...pw, currentPassword: e.target.value })} required /></div>
           <div className="form-group"><label>كلمة المرور الجديدة (8 أحرف على الأقل)</label><input type="password" value={pw.newPassword} onChange={(e) => setPw({ ...pw, newPassword: e.target.value })} required /></div>

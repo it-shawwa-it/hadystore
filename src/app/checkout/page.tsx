@@ -31,6 +31,11 @@ export default function CheckoutPage() {
 
   useEffect(() => {
     fetch('/api/settings').then((r) => r.json()).then(setSettings).catch(() => {});
+    try {
+      const saved = JSON.parse(localStorage.getItem('hadi-customer') || '{}');
+      if (saved.name) setName(saved.name);
+      if (saved.phone) setPhone(saved.phone);
+    } catch {}
   }, []);
 
   useEffect(() => {
@@ -135,6 +140,10 @@ export default function CheckoutPage() {
         setLoading(false);
         return;
       }
+      try {
+        localStorage.setItem('hadi-customer', JSON.stringify({ name, phone }));
+        localStorage.setItem('hadi-last-order', JSON.stringify({ orderNumber: data.orderNumber, phone }));
+      } catch {}
       clear();
       if (data.whatsapp) window.open(data.whatsapp, '_blank');
       router.push(`/success?order=${encodeURIComponent(data.orderNumber)}`);

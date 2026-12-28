@@ -5,6 +5,8 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../../lib/toast';
 import Logo from '../../../components/Logo';
+import AdminCommandPalette from '../../../components/AdminCommandPalette';
+import { adminFetch } from '../../../lib/adminApi';
 
 const LINKS = [
   { href: '/admin', label: '📊 الإحصائيات' },
@@ -39,11 +41,23 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       .catch(() => {});
   }, [router]);
 
+  const [pendingCount, setPendingCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    const tick = () =>
+      adminFetch('/api/admin/stats')
+        .then((d) => { if (alive) setPendingCount(Number(d?.newOrders || 0)); })
+        .catch(() => {});
+    tick();
+    const t = setInterval(tick, 30000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
+
   const logout = async () => {
     await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
     toast('تم تسجيل الخروج');
-    router.push('/admin/login');
-    router.refresh();
+    // تنقّل كامل حتى تُمسح الجلسة ولا تعلق الصفحة داخل أي إطار معاينة
+    window.location.href = '/admin/login';
   };
 
   const isActive = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
@@ -55,7 +69,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <Logo settings={settings} variant="light" size={40} />
         </Link>
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>{l.label}</Link>
+          <Link key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>
+            {l.label}
+            {l.href === '/admin/orders' && pendingCount > 0 && (
+              <span style={{ background: 'var(--danger)', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: '0.75rem', marginInlineStart: 8 }}>{pendingCount} جديد</span>
+            )}
+          </Link>
         ))}
         <Link href="/" target="_blank">🌐 عرض المتجر</Link>
         <div style={{ flex: 1 }} />
@@ -63,6 +82,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <button onClick={logout}>🚪 تسجيل الخروج</button>
       </aside>
       <main className="admin-main">{children}</main>
+      <AdminCommandPalette />
     </div>
   );
 }
