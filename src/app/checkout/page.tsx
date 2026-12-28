@@ -33,6 +33,13 @@ export default function CheckoutPage() {
     fetch('/api/settings').then((r) => r.json()).then(setSettings).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    if (!Object.keys(settings).length) return;
+    if (settings.enable_cod === '0' && settings.enable_vodafone !== '0') setPayment('vodafone');
+    else if (settings.enable_vodafone === '0' && payment === 'vodafone') setPayment('cod');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings]);
+
   const shippingBase = useMemo(() => {
     if (!governorate) return 0;
     const v = settings[`shipping:${governorate}`];
@@ -45,6 +52,8 @@ export default function CheckoutPage() {
   const shipping = freeThreshold > 0 && subtotal - discount >= freeThreshold ? 0 : shippingBase;
   const total = Math.max(0, subtotal - discount) + shipping;
   const vodafoneNumber = settings.vodafone_number || '';
+  const enableCod = settings.enable_cod !== '0';
+  const enableVodafone = settings.enable_vodafone !== '0';
 
   const applyCoupon = async () => {
     setCouponMsg('');
@@ -94,7 +103,9 @@ export default function CheckoutPage() {
     if (!isEgyptianPhone(normalizePhone(phone))) return setError('رقم الهاتف غير صحيح — يجب أن يكون رقماً مصرياً (11 رقماً يبدأ بـ 01)');
     if (!governorate) return setError('من فضلك اختر المحافظة');
     if (!address.trim()) return setError('من فضلك أدخل العنوان بالتفصيل');
+    if (payment === 'cod' && settings.enable_cod === '0') return setError('الدفع عند الاستلام غير متاح حالياً — اختر فودافون كاش');
     if (payment === 'vodafone') {
+      if (settings.enable_vodafone === '0') return setError('الدفع بفودافون كاش غير متاح حالياً — اختر الدفع عند الاستلام');
       if (!vodafoneNumber) return setError('رقم فودافون كاش غير مضبوط من المتجر حالياً — اختر الدفع عند الاستلام');
       if (!isEgyptianPhone(normalizePhone(senderPhone))) return setError('من فضلك أدخل رقم الهاتف المحوّل منه بشكل صحيح');
       if (!receipt) return setError('من فضلك ارفع صورة إيصال التحويل');
@@ -189,18 +200,21 @@ export default function CheckoutPage() {
 
             <div className="form-card">
               <h3 style={{ marginBottom: 16 }}>💳 طريقة الدفع</h3>
+              {enableCod && (
               <label className={`pay-option ${payment === 'cod' ? 'active' : ''}`}>
                 <input type="radio" name="pay" checked={payment === 'cod'} onChange={() => setPayment('cod')} />
                 <span>
                   <h4>💵 الدفع عند الاستلام</h4>
-                  <p>ادفع نقداً للمندوب عند استلام طلبك</p>
+                  <p>{settings.cod_instructions || 'ادفع نقداً للمندوب عند استلام طلبك'}</p>
                 </span>
               </label>
+              )}
+              {enableVodafone && (
               <label className={`pay-option ${payment === 'vodafone' ? 'active' : ''}`}>
                 <input type="radio" name="pay" checked={payment === 'vodafone'} onChange={() => setPayment('vodafone')} />
                 <span style={{ flex: 1 }}>
                   <h4>📱 فودافون كاش</h4>
-                  <p>حوّل المبلغ إلى رقم المحفظة التالي ثم ارفع صورة الإيصال</p>
+                  <p>{settings.vodafone_instructions || 'حوّل المبلغ إلى رقم المحفظة التالي ثم ارفع صورة الإيصال'}</p>
                   {vodafoneNumber ? (
                     <span className="copy-row">
                       <code dir="ltr">{vodafoneNumber}</code>
@@ -211,7 +225,8 @@ export default function CheckoutPage() {
                   )}
                 </span>
               </label>
-              {payment === 'vodafone' && vodafoneNumber && (
+              )}
+              {payment === 'vodafone' && enableVodafone && vodafoneNumber && (
                 <>
                   <div className="form-group">
                     <label>رقم الهاتف المحوّل منه *</label>

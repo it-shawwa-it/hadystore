@@ -13,11 +13,13 @@ export default function StoreChrome({ settings, children }: { settings: Record<s
   return (
     <>
       {settings.promo_text && <div className="promo-bar">🎉 {settings.promo_text}</div>}
-      <Header storeName={settings.store_name || 'الهادي ستور'} />
+      <Header settings={settings} />
       <main>{children}</main>
       <Footer settings={settings} />
       <CartDrawer />
-      <WhatsAppFloat number={settings.whatsapp_number} />
+      {settings.whatsapp_float_enabled !== '0' && (
+        <WhatsAppFloat number={settings.whatsapp_number} message={settings.whatsapp_general_message} />
+      )}
     </>
   );
 }

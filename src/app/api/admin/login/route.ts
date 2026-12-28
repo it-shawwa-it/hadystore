@@ -3,10 +3,13 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/store';
 import * as schema from '@/db/schema';
 import { verifyPassword, signSession, SESSION_COOKIE } from '@/lib/auth';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!rateLimit(`login:${clientIp(req)}`, 10, 60000))
+    return NextResponse.json({ error: 'محاولات دخول كثيرة — انتظر دقيقة ثم حاول مرة أخرى' }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const email = String(body.email || '').trim().toLowerCase();
   const password = String(body.password || '');

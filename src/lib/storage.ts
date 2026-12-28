@@ -164,3 +164,13 @@ export async function deleteByUrl(db: any, url: string): Promise<void> {
     } catch {}
   }
 }
+
+/** حذف سجل وسائط (وإيصال من Supabase Storage عند وجوده) — للتراجع عند فشل الطلب */
+export async function deleteMediaById(db: any, id: number): Promise<void> {
+  try {
+    const rows = await db.select().from(schema.media).where(eq(schema.media.id, id)).limit(1);
+    if (!rows.length) return;
+    if (rows[0].path) await sbDelete(RECEIPT_BUCKET, rows[0].path);
+    await db.delete(schema.media).where(eq(schema.media.id, id));
+  } catch {}
+}

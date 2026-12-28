@@ -2,10 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createOrder } from '@/lib/orders';
 import { getSettings } from '@/lib/store';
 import { orderMessage, whatsappLink } from '@/lib/whatsapp';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!rateLimit(`order:${clientIp(req)}`, 15, 600000))
+    return NextResponse.json({ ok: false, error: 'طلبات كثيرة في وقت قصير — انتظر قليلاً ثم حاول مرة أخرى' }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const result = await createOrder({
     customerName: String(body.customerName || ''),
@@ -38,6 +41,7 @@ export async function POST(req: NextRequest) {
     paymentMethod: result.order.paymentMethod,
     couponCode: result.order.couponCode,
     senderPhone: result.order.senderPhone,
+    note: settings.order_whatsapp_note || null,
   });
   const whatsapp = settings.whatsapp_number ? whatsappLink(settings.whatsapp_number, msg) : null;
   return NextResponse.json({ ok: true, orderNumber: result.order.orderNumber, whatsapp });

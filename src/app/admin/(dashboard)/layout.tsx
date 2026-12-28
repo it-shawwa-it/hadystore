@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../../lib/toast';
+import Logo from '../../../components/Logo';
 
 const LINKS = [
   { href: '/admin', label: '📊 الإحصائيات' },
@@ -11,6 +12,9 @@ const LINKS = [
   { href: '/admin/categories', label: '🗂️ الأقسام' },
   { href: '/admin/orders', label: '🧾 الطلبات' },
   { href: '/admin/coupons', label: '🎟️ الكوبونات' },
+  { href: '/admin/testimonials', label: '💬 آراء العملاء' },
+  { href: '/admin/subscribers', label: '✉️ المشتركون' },
+  { href: '/admin/team', label: '👥 فريق العمل' },
   { href: '/admin/settings', label: '⚙️ الإعدادات' },
 ];
 
@@ -19,6 +23,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const router = useRouter();
   const toast = useToast();
   const [email, setEmail] = useState('');
+  const [settings, setSettings] = useState<Record<string, string>>({});
 
   useEffect(() => {
     fetch('/api/admin/me')
@@ -27,6 +32,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         return r.json();
       })
       .then((d) => { if (d?.email) setEmail(d.email); })
+      .catch(() => {});
+    fetch('/api/admin/settings')
+      .then((r) => (r.ok ? r.json() : {}))
+      .then(setSettings)
       .catch(() => {});
   }, [router]);
 
@@ -37,12 +46,16 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     router.refresh();
   };
 
+  const isActive = (href: string) => (href === '/admin' ? pathname === '/admin' : pathname.startsWith(href));
+
   return (
     <div className="admin-layout">
       <aside className="admin-sidebar">
-        <Link href="/admin" className="logo">🛍️ الهادي ستور</Link>
+        <Link href="/admin" style={{ padding: '4px 10px 16px' }} aria-label="لوحة التحكم">
+          <Logo settings={settings} variant="light" size={40} />
+        </Link>
         {LINKS.map((l) => (
-          <Link key={l.href} href={l.href} className={pathname === l.href ? 'active' : ''}>{l.label}</Link>
+          <Link key={l.href} href={l.href} className={isActive(l.href) ? 'active' : ''}>{l.label}</Link>
         ))}
         <Link href="/" target="_blank">🌐 عرض المتجر</Link>
         <div style={{ flex: 1 }} />

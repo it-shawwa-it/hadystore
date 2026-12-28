@@ -9,14 +9,19 @@ export function whatsappLink(number: string, message: string): string {
   return `https://wa.me/${n}?text=${encodeURIComponent(message)}`;
 }
 
-export function productInquiryMessage(product: { name: string; slug: string; price: number }): string {
+export function productInquiryMessage(
+  product: { name: string; slug: string; price: number },
+  template?: string | null,
+): string {
   const url = siteUrl() ? `${siteUrl()}/products/${product.slug}` : `/products/${product.slug}`;
-  return [
-    `مرحباً الهادي ستور، أريد الاستفسار عن هذا المنتج:`,
-    `المنتج: ${product.name}`,
-    `السعر: ${money(product.price)}`,
-    `رابط المنتج: ${url}`,
-  ].join('\n');
+  const tpl =
+    template && template.trim()
+      ? template
+      : 'مرحباً الهادي ستور، أريد الاستفسار عن هذا المنتج:\nالمنتج: {name}\nالسعر: {price}\nرابط المنتج: {link}';
+  return tpl
+    .replaceAll('{name}', product.name)
+    .replaceAll('{price}', money(product.price))
+    .replaceAll('{link}', url);
 }
 
 export function orderMessage(order: {
@@ -34,6 +39,7 @@ export function orderMessage(order: {
   paymentMethod: string;
   couponCode?: string | null;
   senderPhone?: string | null;
+  note?: string | null;
 }): string {
   const lines = [
     `طلب جديد من متجر الهادي ستور`,
@@ -58,5 +64,6 @@ export function orderMessage(order: {
   lines.push(`الشحن: ${money(order.shipping)}`, `الإجمالي: ${money(order.total)}`);
   lines.push(`طريقة الدفع: ${order.paymentMethod === 'vodafone' ? 'فودافون كاش' : 'الدفع عند الاستلام'}`);
   if (order.senderPhone) lines.push(`رقم المحوّل (فودافون كاش): ${order.senderPhone}`);
+  if (order.note && order.note.trim()) lines.push(`——————————`, order.note.trim());
   return lines.join('\n');
 }

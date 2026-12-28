@@ -3,10 +3,13 @@ import { eq } from 'drizzle-orm';
 import { db } from '@/lib/store';
 import * as schema from '@/db/schema';
 import { normalizePhone } from '@/lib/format';
+import { rateLimit, clientIp } from '@/lib/rateLimit';
 
 export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
+  if (!rateLimit(`track:${clientIp(req)}`, 30, 60000))
+    return NextResponse.json({ ok: false, error: 'محاولات بحث كثيرة — انتظر دقيقة ثم حاول مرة أخرى' }, { status: 429 });
   const body = await req.json().catch(() => ({}));
   const orderNumber = String(body.orderNumber || '').trim().toUpperCase();
   const phone = normalizePhone(String(body.phone || ''));

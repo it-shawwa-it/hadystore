@@ -22,6 +22,9 @@ export default function AdminProductsPage() {
   const [images, setImages] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [searchQ, setSearchQ] = useState('');
+  const [catFilter, setCatFilter] = useState('');
+  const [activeFilter, setActiveFilter] = useState('all');
 
   const load = async () => {
     setLoading(true);
@@ -89,6 +92,29 @@ export default function AdminProductsPage() {
     } catch (err: any) { toast(err.message, 'error'); }
   };
 
+  const patchProduct = async (p: Product, body: any) => {
+    try {
+      await adminFetch(`/api/admin/products/${p.id}`, { method: 'PUT', body: JSON.stringify(body) });
+      load();
+    } catch (err: any) { toast(err.message, 'error'); }
+  };
+
+  const duplicateProduct = async (p: Product) => {
+    try {
+      await adminFetch('/api/admin/products', {
+        method: 'POST',
+        body: JSON.stringify({
+          name: `${p.name} (نسخة)`, categoryId: p.categoryId, price: p.price, oldPrice: p.oldPrice,
+          stock: p.stock, description: p.description, sizes: p.sizes || [], colors: p.colors || [],
+          sku: p.sku || '', isActive: false, isFeatured: false,
+          images: (p.images || []).map((i: any) => i.url),
+        }),
+      });
+      toast('تم نسخ المنتج وحفظه كمسودة مخفية — عدّله ثم أظهره');
+      load();
+    } catch (err: any) { toast(err.message, 'error'); }
+  };
+
   const onFiles = async (files: FileList | null) => {
     if (!files?.length) return;
     setUploading(true);
@@ -109,6 +135,16 @@ export default function AdminProductsPage() {
     setImages(next);
   };
 
+  const filtered = products.filter((p: Product) => {
+    const q = searchQ.trim();
+    if (q && !p.name.includes(q) && !(p.sku || '').includes(q)) return false;
+    if (catFilter && String(p.categoryId) !== catFilter) return false;
+    if (activeFilter === 'active' && !p.isActive) return false;
+    if (activeFilter === 'hidden' && p.isActive) return false;
+    if (activeFilter === 'featured' && !p.isFeatured) return false;
+    return true;
+  });
+
   const catName = (id: number) => categories.find((c) => c.id === id)?.name || '-';
 
   return (
@@ -118,6 +154,29 @@ export default function AdminProductsPage() {
         <button className="btn btn-primary" onClick={openNew}>+ إضافة منتج</button>
       </div>
 
+      <div className="filters">
+        <div>
+          <label>بحث بالاسم أو SKU</label>
+          <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="ابحث..." />
+        </div>
+        <div>
+          <label>القسم</label>
+          <select value={catFilter} onChange={(e) => setCatFilter(e.target.value)}>
+            <option value="">كل الأقسام</option>
+            {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+          </select>
+        </div>
+        <div>
+          <label>الحالة</label>
+          <select value={activeFilter} onChange={(e) => setActiveFilter(e.target.value)}>
+            <option value="all">الكل</option>
+            <option value="active">ظاهر</option>
+            <option value="hidden">مخفي</option>
+            <option value="featured">مميز فقط</option>
+          </select>
+        </div>
+      </div>
+
       {loading ? (
         <div className="skeleton" style={{ height: 300 }} />
       ) : (
@@ -125,7 +184,7 @@ export default function AdminProductsPage() {
           <table className="admin-table">
             <thead><tr><th>الصورة</th><th>المنتج</th><th>القسم</th><th>السعر</th><th>المخزون</th><th>الحالة</th><th>إجراءات</th></tr></thead>
             <tbody>
-              {products.map((p) => (
+              {filtered.map((p) => (
                 <tr key={p.id}>
                   <td><img src={p.images?.[0]?.url || '/placeholder.svg'} alt="" style={{ width: 52, height: 52, objectFit: 'cover', borderRadius: 8 }} /></td>
                   <td><strong>{p.name}</strong>{p.sku && <div style={{ color: 'var(--muted)', fontSize: '0.8rem' }}>{p.sku}</div>}</td>
@@ -140,12 +199,14 @@ export default function AdminProductsPage() {
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button className="btn btn-green btn-sm" onClick={() => openEdit(p)}>تعديل</button>
                       <button className="btn btn-ghost btn-sm" onClick={() => toggleActive(p)}>{p.isActive ? 'إخفاء' : 'إظهار'}</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => patchProduct(p, { isFeatured: !p.isFeatured })}>{p.isFeatured ? '★ مميز' : '☆ تمييز'}</button>
+                      <button className="btn btn-ghost btn-sm" onClick={() => duplicateProduct(p)}>نسخ</button>
                       <button className="btn btn-danger btn-sm" onClick={() => remove(p)}>حذف</button>
                     </div>
                   </td>
                 </tr>
               ))}
-              {products.length === 0 && <tr><td colSpan={7} className="text-center">لا توجد منتجات بعد</td></tr>}
+              {filtered.length === 0 && <tr><td colSpan={7} className="text-center">لا توجد منتجات بعد</td></tr>}
             </tbody>
           </table>
         </div>

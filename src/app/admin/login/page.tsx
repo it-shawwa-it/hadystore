@@ -1,6 +1,7 @@
 'use client';
 
-import { Suspense, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
+import Logo from '@/components/Logo';
 import { useRouter, useSearchParams } from 'next/navigation';
 
 function LoginInner() {
@@ -11,6 +12,8 @@ function LoginInner() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
+  const [settings, setSettings] = useState<Record<string, string>>({});
+  useEffect(() => { fetch('/api/settings').then((r) => r.json()).then(setSettings).catch(() => {}); }, []);
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -39,7 +42,7 @@ function LoginInner() {
   return (
     <div className="login-wrap">
       <div className="login-card">
-        <h1>🛍️ الهادي ستور</h1>
+        <div style={{ display: 'flex', justifyContent: 'center', marginBottom: 8 }}><Logo settings={settings} size={64} /></div>
         <p>تسجيل دخول لوحة التحكم</p>
         {error && <div className="alert alert-error">{error}</div>}
         <form onSubmit={submit}>

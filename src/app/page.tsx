@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getCategories, getProducts, getTestimonials, getSettings } from '@/lib/store';
+import { parseHomeFeatures } from '@/lib/data';
 import ProductCard from '@/components/ProductCard';
 
 export const dynamic = 'force-dynamic';
@@ -14,9 +15,40 @@ export default async function HomePage() {
   ]);
   const catName = new Map(categories.map((c: any) => [c.id, c.name]));
   const withCat = (list: any[]) => list.map((p) => ({ ...p, categoryName: catName.get(p.categoryId) }));
+  const features = parseHomeFeatures(settings.home_features_json);
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const storeName = settings.store_name || 'الهادي ستور';
+
+  const jsonLd = {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'Store',
+        name: storeName,
+        description: settings.seo_description || 'مفروشات وملابس وأدوات منزلية بجودة عالية وأسعار منافسة',
+        ...(siteUrl ? { url: siteUrl } : {}),
+        telephone: settings.store_phone || undefined,
+        email: settings.store_email || undefined,
+        address: settings.store_address || undefined,
+        currenciesAccepted: 'EGP',
+        paymentAccepted: [settings.enable_cod !== '0' ? 'Cash on Delivery' : null, settings.enable_vodafone !== '0' ? 'Vodafone Cash' : null].filter(Boolean).join(', '),
+      },
+      {
+        '@type': 'WebSite',
+        name: storeName,
+        ...(siteUrl ? { url: siteUrl } : {}),
+        potentialAction: {
+          '@type': 'SearchAction',
+          target: `${siteUrl}/products?search={search_term_string}`,
+          'query-input': 'required name=search_term_string',
+        },
+      },
+    ],
+  };
 
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, '\\u003c') }} />
       <section className="hero">
         <div className="container">
           <div className="detail-grid" style={{ alignItems: 'center' }}>
@@ -33,37 +65,40 @@ export default async function HomePage() {
         </div>
       </section>
 
-      <section className="section">
-        <div className="container">
-          <div className="features">
-            <div className="feature"><div className="icon">🚚</div><h3>توصيل سريع</h3><p>نوصل لجميع محافظات مصر خلال 2–5 أيام عمل</p></div>
-            <div className="feature"><div className="icon">💵</div><h3>الدفع عند الاستلام</h3><p>ادفع كاش عند الاستلام أو حوّل فودافون كاش</p></div>
-            <div className="feature"><div className="icon">↩️</div><h3>استبدال واسترجاع</h3><p>إمكانية الاستبدال والاسترجاع خلال 14 يوماً</p></div>
-            <div className="feature"><div className="icon">✅</div><h3>جودة مضمونة</h3><p>منتجات مختارة بعناية مع ضمان الجودة</p></div>
+      {features.length > 0 && (
+        <section className="section">
+          <div className="container">
+            <div className="features">
+              {features.map((f, i) => (
+                <div key={i} className="feature"><div className="icon">{f.icon}</div><h3>{f.title}</h3><p>{f.desc}</p></div>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <h2 className="section-title">تسوق حسب القسم</h2>
-          <p className="section-sub">اختر القسم المناسب لك</p>
-          <div className="cat-grid">
-            {categories.map((c: any) => (
-              <Link key={c.id} href={`/products?category=${c.slug}`} className="cat-card">
-                <img src={c.image || '/placeholder.svg'} alt={c.name} loading="lazy" />
-                <div className="cat-card-body">
-                  <h3>{c.name}</h3>
-                  {c.description && <p>{c.description}</p>}
-                  <span className="cat-count">{c.productCount} منتج</span>
-                </div>
-              </Link>
-            ))}
+      {settings.show_categories_section !== '0' && categories.length > 0 && (
+        <section className="section" style={{ paddingTop: 0 }}>
+          <div className="container">
+            <h2 className="section-title">تسوق حسب القسم</h2>
+            <p className="section-sub">اختر القسم المناسب لك</p>
+            <div className="cat-grid">
+              {categories.map((c: any) => (
+                <Link key={c.id} href={`/products?category=${c.slug}`} className="cat-card">
+                  <img src={c.image || '/placeholder.svg'} alt={c.name} loading="lazy" />
+                  <div className="cat-card-body">
+                    <h3>{c.name}</h3>
+                    {c.description && <p>{c.description}</p>}
+                    <span className="cat-count">{c.productCount} منتج</span>
+                  </div>
+                </Link>
+              ))}
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {featured.length > 0 && (
+      {settings.show_featured_section !== '0' && featured.length > 0 && (
         <section className="section" style={{ paddingTop: 0 }}>
           <div className="container">
             <h2 className="section-title">⭐ الأكثر مبيعاً</h2>
@@ -75,20 +110,22 @@ export default async function HomePage() {
         </section>
       )}
 
-      <section className="section" style={{ paddingTop: 0 }}>
-        <div className="container">
-          <h2 className="section-title">🆕 أحدث المنتجات</h2>
-          <p className="section-sub">وصل حديثاً إلى المتجر</p>
-          <div className="product-grid">
-            {withCat(latest).map((p) => <ProductCard key={p.id} product={p} />)}
+      {settings.show_latest_section !== '0' && (
+        <section className="section" style={{ paddingTop: 0 }}>
+          <div className="container">
+            <h2 className="section-title">🆕 أحدث المنتجات</h2>
+            <p className="section-sub">وصل حديثاً إلى المتجر</p>
+            <div className="product-grid">
+              {withCat(latest).map((p) => <ProductCard key={p.id} product={p} />)}
+            </div>
+            <div className="text-center mt-2">
+              <Link href="/products" className="btn btn-green">عرض كل المنتجات ←</Link>
+            </div>
           </div>
-          <div className="text-center mt-2">
-            <Link href="/products" className="btn btn-green">عرض كل المنتجات ←</Link>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
-      {testimonials.length > 0 && (
+      {settings.show_testimonials_section !== '0' && testimonials.length > 0 && (
         <section className="section" style={{ paddingTop: 0 }}>
           <div className="container">
             <h2 className="section-title">💬 آراء عملائنا</h2>

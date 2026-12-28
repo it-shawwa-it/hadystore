@@ -22,7 +22,7 @@ export default async function ContactPage() {
           {!s.store_phone && !s.store_email && !s.store_address && (
             <p style={{ color: 'var(--muted)' }}>أرسل لنا رسالة عبر النموذج وسيرد عليك فريقنا في أقرب وقت.</p>
           )}
-          <p style={{ color: 'var(--muted)', marginTop: 12 }}>خدمة العملاء متاحة يومياً من 9 صباحاً حتى 11 مساءً.</p>
+          <p style={{ color: 'var(--muted)', marginTop: 12 }}>{s.contact_hours || 'خدمة العملاء متاحة يومياً من 9 صباحاً حتى 11 مساءً.'}</p>
         </div>
       </div>
     </div>

@@ -32,6 +32,22 @@ export default function AdminOrdersPage() {
 
   useEffect(() => { load(); }, [status, search]);
 
+  useEffect(() => {
+    const s = new URLSearchParams(window.location.search).get('status');
+    if (s) setStatus(s);
+  }, []);
+
+  const exportCsv = () => {
+    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const head = ['رقم الطلب', 'الاسم', 'الهاتف', 'المحافظة', 'العنوان', 'المجموع الفرعي', 'الخصم', 'الشحن', 'الإجمالي', 'طريقة الدفع', 'الحالة', 'التاريخ'];
+    const rows = orders.map((o: any) => [o.orderNumber, o.customerName, o.phone, o.governorate, o.address, o.subtotal, o.discount, o.shipping, o.total, o.paymentMethod === 'vodafone' ? 'فودافون كاش' : 'عند الاستلام', o.status, new Date(o.createdAt).toLocaleString('ar-EG')]);
+    const csv = '\uFEFF' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'orders.csv'; a.click();
+    URL.revokeObjectURL(url);
+  };
+
   const updateStatus = async (id: number, value: string) => {
     try {
       await adminFetch(`/api/admin/orders/${id}`, { method: 'PUT', body: JSON.stringify({ status: value }) });
@@ -45,7 +61,10 @@ export default function AdminOrdersPage() {
 
   return (
     <div>
-      <h1>🧾 الطلبات</h1>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, flexWrap: 'wrap', gap: 10 }}>
+        <h1 style={{ margin: 0 }}>🧾 الطلبات</h1>
+        <button className="btn btn-green" onClick={exportCsv} disabled={!orders.length}>📥 تصدير CSV</button>
+      </div>
       <div className="filters">
         <div>
           <label>الحالة</label>
@@ -76,6 +95,7 @@ export default function AdminOrdersPage() {
                   <td>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button className="btn btn-green btn-sm" onClick={() => setSelected(o)}>التفاصيل</button>
+                      <a className="btn btn-ghost btn-sm" href={`/admin/orders/${o.id}/invoice`} target="_blank" rel="noreferrer">فاتورة</a>
                       <a className="btn btn-whatsapp btn-sm" href={customerWhatsApp(o.phone)} target="_blank" rel="noreferrer">واتساب العميل</a>
                     </div>
                   </td>
@@ -129,6 +149,7 @@ export default function AdminOrdersPage() {
                 {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
+            <a className="btn btn-green btn-block" href={`/admin/orders/${selected.id}/invoice`} target="_blank" rel="noreferrer" style={{ marginBottom: 10 }}>🖨️ فتح الفاتورة القابلة للطباعة</a>
             <button className="btn btn-ghost btn-block" onClick={() => setSelected(null)}>إغلاق</button>
           </div>
         </div>

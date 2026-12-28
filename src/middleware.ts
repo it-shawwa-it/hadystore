@@ -15,14 +15,20 @@ async function isAuthed(req: NextRequest): Promise<boolean> {
   }
 }
 
+function nextWithPath(req: NextRequest): NextResponse {
+  const res = NextResponse.next();
+  res.headers.set('x-pathname', req.nextUrl.pathname);
+  return res;
+}
+
 export async function middleware(req: NextRequest) {
   const { pathname } = req.nextUrl;
   const isApi = pathname.startsWith('/api/admin');
   const isLogin = pathname === '/admin/login' || pathname === '/api/admin/login';
-  if (!isApi && !pathname.startsWith('/admin')) return NextResponse.next();
-  if (isLogin) return NextResponse.next();
+  if (!isApi && !pathname.startsWith('/admin')) return nextWithPath(req);
+  if (isLogin) return nextWithPath(req);
 
-  if (await isAuthed(req)) return NextResponse.next();
+  if (await isAuthed(req)) return nextWithPath(req);
 
   if (isApi) return NextResponse.json({ error: 'غير مصرح — سجّل الدخول أولاً' }, { status: 401 });
   const url = req.nextUrl.clone();
@@ -32,5 +38,7 @@ export async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/admin/:path*', '/api/admin/:path*'],
+  matcher: [
+    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt|xml|webmanifest)$).*)',
+  ],
 };

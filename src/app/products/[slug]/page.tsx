@@ -35,8 +35,27 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   if (!product) notFound();
   const [related, settings] = await Promise.all([getRelated(product), getSettings()]);
   const pct = discountPercent(product.price, product.oldPrice);
+  const siteU = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
+  const firstImg = product.images?.[0]?.url || '/placeholder.svg';
+  const absImg = firstImg.startsWith('http') ? firstImg : siteU ? `${siteU}${firstImg}` : firstImg;
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: (product.description || product.name).slice(0, 300),
+    image: [absImg],
+    sku: product.sku || undefined,
+    category: product.category?.name || undefined,
+    offers: {
+      '@type': 'Offer',
+      ...(siteU ? { url: `${siteU}/products/${product.slug}` } : {}),
+      priceCurrency: 'EGP',
+      price: product.price,
+      availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+    },
+  };
   const wa = settings.whatsapp_number
-    ? whatsappLink(settings.whatsapp_number, productInquiryMessage(product))
+    ? whatsappLink(settings.whatsapp_number, productInquiryMessage(product, settings.product_inquiry_template))
     : null;
 
   return (
@@ -88,6 +107,7 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
       </div>
 
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c') }} />
       {related.length > 0 && (
         <section className="section">
           <h2 className="section-title">منتجات مشابهة</h2>

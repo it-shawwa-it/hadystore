@@ -4,8 +4,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { useCart } from '@/lib/cart';
+import Logo from './Logo';
 
-export default function Header({ storeName = 'الهادي ستور' }: { storeName?: string }) {
+export default function Header({ settings }: { settings?: Record<string, string> }) {
   const { count, setOpen } = useCart();
   const router = useRouter();
   const [q, setQ] = useState('');
@@ -29,7 +30,9 @@ export default function Header({ storeName = 'الهادي ستور' }: { storeN
     <header className="header">
       <div className="container">
         <div className="header-inner">
-          <Link href="/" className="logo">🛍️ {storeName}</Link>
+          <Link href="/" aria-label={settings?.store_name || 'الهادي ستور'}>
+            <Logo settings={settings} size={44} />
+          </Link>
           <nav className="nav">
             {links.map((l) => (
               <Link key={l.href} href={l.href}>{l.label}</Link>
