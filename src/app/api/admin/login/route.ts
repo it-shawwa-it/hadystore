@@ -1,0 +1,28 @@
+import { NextRequest, NextResponse } from 'next/server';
+import { eq } from 'drizzle-orm';
+import { db } from '@/lib/store';
+import * as schema from '@/db/schema';
+import { verifyPassword, signSession, SESSION_COOKIE } from '@/lib/auth';
+
+export const dynamic = 'force-dynamic';
+
+export async function POST(req: NextRequest) {
+  const body = await req.json().catch(() => ({}));
+  const email = String(body.email || '').trim().toLowerCase();
+  const password = String(body.password || '');
+  if (!email || !password) return NextResponse.json({ error: 'أدخل البريد الإلكتروني وكلمة المرور' }, { status: 400 });
+  const d = await db();
+  const rows = await d.select().from(schema.admins).where(eq(schema.admins.email, email)).limit(1);
+  if (!rows.length || !verifyPassword(password, rows[0].passwordHash))
+    return NextResponse.json({ error: 'بيانات الدخول غير صحيحة' }, { status: 401 });
+  const token = await signSession({ id: rows[0].id, email: rows[0].email });
+  const res = NextResponse.json({ ok: true });
+  res.cookies.set(SESSION_COOKIE, token, {
+    httpOnly: true,
+    sameSite: 'lax',
+    secure: process.env.NODE_ENV === 'production',
+    path: '/',
+    maxAge: 7 * 24 * 60 * 60,
+  });
+  return res;
+}
