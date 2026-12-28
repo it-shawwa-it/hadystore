@@ -29,12 +29,12 @@ export async function generateMetadata(): Promise<Metadata> {
       : siteUrl
         ? `${siteUrl}${ogRaw.startsWith('/') ? '' : '/'}${ogRaw}`
         : ogRaw
-    : '/placeholder.svg';
+    : '/og.png';
   return {
     title: { default: title, template: `%s | ${storeName}` },
     description,
     metadataBase: siteUrl ? new URL(siteUrl) : undefined,
-    icons: { icon: '/logo-mark.svg', shortcut: '/logo-mark.svg', apple: '/logo-mark.svg' },
+    icons: { icon: '/logo-mark.png', shortcut: '/logo-mark.png', apple: '/apple-icon.png' },
     manifest: '/manifest.webmanifest',
     openGraph: {
       title,

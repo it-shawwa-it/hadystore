@@ -17,7 +17,8 @@ export default async function manifest(): Promise<MetadataRoute.Manifest> {
     theme_color: '#0f766e',
     background_color: '#ffffff',
     icons: [
-      { src: '/logo-mark.svg', sizes: 'any', type: 'image/svg+xml', purpose: 'any' },
+      { src: '/logo-mark.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+      { src: '/icon.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
     ],
   };
 }

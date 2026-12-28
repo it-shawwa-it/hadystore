@@ -1,25 +1,19 @@
-export function LogoMark({ size = 44 }: { size?: number }) {
+// شعار «الهادي ستور» الرسمي: شنطة تسوق بداخلها حرف H وسقف بيت (أيقونة /logo-mark.png)
+// النسخة الكاملة بالنص العربي والإنجليزي: /logo.png
+export function LogoMark({ size = 44, light = false }: { size?: number; light?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" style={{ flexShrink: 0 }}>
-      <defs>
-        <linearGradient id="hadi-g" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#0B5F56" />
-          <stop offset="0.55" stopColor="#0F766E" />
-          <stop offset="1" stopColor="#14B8A6" />
-        </linearGradient>
-        <linearGradient id="hadi-gold" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#F59E0B" />
-          <stop offset="1" stopColor="#FBBF24" />
-        </linearGradient>
-      </defs>
-      <rect x="4" y="4" width="56" height="56" rx="16" fill="url(#hadi-g)" />
-      <path d="M50 7 L51.4 10.6 L55 12 L51.4 13.4 L50 17 L48.6 13.4 L45 12 L48.6 10.6 Z" fill="url(#hadi-gold)" />
-      <path d="M25 24 V20 a7 7 0 0 1 14 0 V24" fill="none" stroke="url(#hadi-gold)" strokeWidth="3.4" strokeLinecap="round" />
-      <path d="M17 23 L19.6 48.6 C19.9 51.3 21.9 53 24.6 53 H39.4 C42.1 53 44.1 51.3 44.4 48.6 L47 23 Z" fill="#FFFFFF" />
-      <rect x="27.9" y="31" width="3" height="12" rx="1.5" fill="#0F766E" />
-      <rect x="33.1" y="31" width="3" height="12" rx="1.5" fill="#0F766E" />
-      <rect x="27.9" y="35.9" width="8.2" height="3" rx="1.5" fill="#F59E0B" />
-    </svg>
+    <img
+      src="/logo-mark.png"
+      alt=""
+      width={size}
+      height={size}
+      style={{
+        flexShrink: 0,
+        objectFit: 'contain',
+        // على الخلفيات الداكنة (الفوتر/السايدبار) تظهر الشنطة بلون أبيض نظيف
+        filter: light ? 'brightness(0) invert(1)' : undefined,
+      }}
+    />
   );
 }
 
@@ -44,7 +38,7 @@ export default function Logo({
 
   return (
     <span style={{ display: 'inline-flex', alignItems: 'center', gap: 10 }}>
-      <LogoMark size={size} />
+      <LogoMark size={size} light={variant === 'light'} />
       <span style={{ display: 'flex', flexDirection: 'column', lineHeight: 1.15 }}>
         <span
           className="brand-name"
