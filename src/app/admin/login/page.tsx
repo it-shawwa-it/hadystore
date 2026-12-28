@@ -35,6 +35,16 @@ function LoginInner() {
         setLoading(false);
         return;
       }
+      // تحقق فعلي من حفظ الجلسة قبل التنقل: إن لم يحفظ المتصفح الكوكي (وضع خاص/حظر تتبع)
+      // نعرض السبب بوضوح بدل حلقة «دخول ثم عودة لصفحة الدخول»
+      try {
+        const me = await fetch('/api/admin/me', { cache: 'no-store' });
+        if (!me.ok) {
+          setError('تم قبول بيانات الدخول، لكن المتصفح لم يحفظ جلسة الدخول (الكوكيز محظورة أو أنت في وضع التصفح الخاص). اسمح بالكوكيز لهذا الموقع أو جرّب متصفح Chrome ثم حاول مرة أخرى.');
+          setLoading(false);
+          return;
+        }
+      } catch {}
       // تنقّل كامل (Hard Navigation) حتى تُطبّق كوكي الجلسة فوراً
       // ولا تعلق الصفحة في حالة التحميل أبداً — مهما كان سياق العرض (إطار/متصفح عادي)
       window.location.href = next.startsWith('/admin') ? next : '/admin';
