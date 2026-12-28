@@ -8,19 +8,22 @@ export const SESSION_COOKIE = 'admin_session';
 // سمات كوكي الجلسة حسب بروتوكول الطلب الفعلي:
 // - HTTPS (أو خلف بروكسي أنهى TLS): SameSite=None + Secure لتعمل الجلسة داخل إطارات المعاينة cross-site
 // - HTTP مباشر (تطوير محلي): SameSite=Lax دون Secure حتى يحفظ المتصفح الكوكي أصلاً
-export function sessionCookieAttrs(req: { headers: Headers; nextUrl?: { protocol?: string; host?: string } }): { sameSite: 'none' | 'lax'; secure: boolean } {
+export function sessionCookieAttrs(req: { headers: Headers; nextUrl?: { protocol?: string; host?: string } }): { sameSite: 'none' | 'lax'; secure: boolean; partitioned: boolean } {
   const proto = (req.headers.get('x-forwarded-proto') || '').split(',')[0].trim().toLowerCase();
   const host = (req.headers.get('x-forwarded-host') || req.headers.get('host') || req.nextUrl?.host || '')
     .split(',')[0].split(':')[0].trim().toLowerCase();
   const isLoopback = host === 'localhost' || host === '127.0.0.1' || host === '::1' || host.endsWith('.localhost');
   const https = proto === 'https' || req.nextUrl?.protocol === 'https:';
   // تطوير محلي مباشر فقط: Lax بلا Secure حتى يحفظ المتصفح الكوكي على HTTP
-  if (isLoopback && !https) return { sameSite: 'lax', secure: false };
+  if (isLoopback && !https) return { sameSite: 'lax', secure: false, partitioned: false };
   // أي مضيف عام في الإنتاج (نطاق المعاينة، Vercel، سيرفر عميل):
   // الواجهة للمتصفح HTTPS دائماً حتى لو كانت قفزة البروكسي الداخلية HTTP —
   // لذلك SameSite=None + Secure إلزامي وإلا حُجب الكوكي داخل الإطارات ورجع المستخدم لصفحة الدخول.
-  if (https || process.env.NODE_ENV === 'production') return { sameSite: 'none', secure: true };
-  return { sameSite: 'lax', secure: false };
+  // Partitioned (CHIPS): بدونها ترفض المتصفحات الحديثة تخزين كوكي الطرف الثالث
+  // داخل الإطارات (حتى مع SameSite=None) عندما يكون حظر كوكيز الطرف الثالث مفعّلاً —
+  // مع Partitioned يُحفظ الكوكي مقسّماً حسب النطاق الأب ويُرسل داخل إطار المعاينة طبيعياً.
+  if (https || process.env.NODE_ENV === 'production') return { sameSite: 'none', secure: true, partitioned: true };
+  return { sameSite: 'lax', secure: false, partitioned: false };
 }
 
 function secret(): Uint8Array {

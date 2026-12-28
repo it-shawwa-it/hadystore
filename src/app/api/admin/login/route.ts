@@ -25,6 +25,7 @@ export async function POST(req: NextRequest) {
     httpOnly: true,
     sameSite: attrs.sameSite,
     secure: attrs.secure,
+    partitioned: attrs.partitioned,
     path: '/',
     maxAge: 7 * 24 * 60 * 60,
   });
