@@ -147,6 +147,17 @@ CREATE TABLE subscribers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- رسائل نموذج «تواصل معنا»
+CREATE TABLE messages (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  subject TEXT,
+  message TEXT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- فهارس
 CREATE INDEX idx_products_category ON products(category_id);
 CREATE INDEX idx_products_active ON products(is_active);
@@ -182,6 +193,7 @@ ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscribers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
 
 -- قراءة عامة للواجهة (المنتجات والأقسام والإعدادات والآراء الظاهرة)
 CREATE POLICY "public read categories" ON categories FOR SELECT TO anon, authenticated USING (true);
@@ -240,3 +252,18 @@ CREATE TABLE IF NOT EXISTS password_reset_tokens (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;
+
+
+-- ============================================================
+-- Migration: جدول رسائل «تواصل معنا» (آمنة للتكرار على المشاريع القائمة)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS messages (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  phone TEXT NOT NULL,
+  subject TEXT,
+  message TEXT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE messages ENABLE ROW LEVEL SECURITY;

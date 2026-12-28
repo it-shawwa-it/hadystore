@@ -36,6 +36,12 @@ export default function AdminHomePage() {
           <Link href="/admin/orders?status=pending" className="btn btn-primary btn-sm">عرض الطلبات الجديدة ←</Link>
         </div>
       )}
+      {Number(stats.unreadMessages || 0) > 0 && (
+        <div className="alert alert-success" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <span>✉️ لديك <strong>{stats.unreadMessages}</strong> رسالة جديدة من العملاء بانتظار القراءة والرد.</span>
+          <Link href="/admin/messages" className="btn btn-primary btn-sm">فتح صندوق الرسائل ←</Link>
+        </div>
+      )}
       {stats.lowStock?.some((p: any) => p.stock === 0) && (
         <div className="alert alert-error" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
           <span>⛔ توجد منتجات نفد مخزونها تماماً ولن تظهر للبيع — حدّث الكميات من صفحة المنتجات.</span>

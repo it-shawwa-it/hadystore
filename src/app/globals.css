@@ -371,3 +371,15 @@ table.admin-table tr:hover td { background: #f8fafc; }
 .ship-progress { background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px; padding: 12px 14px; margin-bottom: 12px; }
 .ship-progress .bar { height: 9px; background: #ccfbf1; border-radius: 99px; overflow: hidden; margin-top: 8px; }
 .ship-progress .bar-fill { height: 100%; background: var(--primary); border-radius: 99px; transition: width 0.4s; }
+
+/* ===== Back to top ===== */
+.to-top-btn {
+  position: fixed; bottom: 22px; inset-inline-end: 22px; z-index: 120;
+  width: 48px; height: 48px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 1.25rem;
+  box-shadow: var(--shadow-lg); display: inline-flex; align-items: center; justify-content: center;
+  opacity: 0; pointer-events: none; transform: translateY(10px);
+  transition: opacity 0.25s, transform 0.25s;
+}
+.to-top-btn.show { opacity: 1; pointer-events: auto; transform: translateY(0); }
+.to-top-btn:hover { background: var(--primary-dark); }

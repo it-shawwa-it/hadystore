@@ -5,6 +5,7 @@ import Header from './Header';
 import Footer from './Footer';
 import CartDrawer from './CartDrawer';
 import WhatsAppFloat from './WhatsAppFloat';
+import BackToTop from './BackToTop';
 
 /** يخفي واجهة المتجر داخل /admin حتى لا تظهر الهيدر والفوتر في لوحة التحكم */
 export default function StoreChrome({ settings, children }: { settings: Record<string, string>; children: React.ReactNode }) {
@@ -17,6 +18,7 @@ export default function StoreChrome({ settings, children }: { settings: Record<s
       <main>{children}</main>
       <Footer settings={settings} />
       <CartDrawer />
+      <BackToTop />
       {settings.whatsapp_float_enabled !== '0' && (
         <WhatsAppFloat number={settings.whatsapp_number} message={settings.whatsapp_general_message} />
       )}
