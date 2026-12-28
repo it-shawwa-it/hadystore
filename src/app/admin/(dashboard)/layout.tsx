@@ -1,12 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useRouter } from 'next/navigation';
+import { usePathname } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { useToast } from '../../../lib/toast';
 import Logo from '../../../components/Logo';
 import AdminCommandPalette from '../../../components/AdminCommandPalette';
-import { adminFetch } from '../../../lib/adminApi';
+import { adminFetch, clearAdminToken } from '../../../lib/adminApi';
 
 const LINKS = [
   { href: '/admin', label: '📊 الإحصائيات' },
@@ -22,24 +22,17 @@ const LINKS = [
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const router = useRouter();
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [settings, setSettings] = useState<Record<string, string>>({});
 
   useEffect(() => {
-    fetch('/api/admin/me')
-      .then(async (r) => {
-        if (r.status === 401) { router.replace('/admin/login'); return null; }
-        return r.json();
-      })
+    // adminFetch يرفق توكن Bearer احتياطياً ويحوّل لصفحة الدخول عند 401
+    adminFetch('/api/admin/me')
       .then((d) => { if (d?.email) setEmail(d.email); })
       .catch(() => {});
-    fetch('/api/admin/settings')
-      .then((r) => (r.ok ? r.json() : {}))
-      .then(setSettings)
-      .catch(() => {});
-  }, [router]);
+    adminFetch('/api/admin/settings').then(setSettings).catch(() => {});
+  }, []);
 
   const [pendingCount, setPendingCount] = useState(0);
   useEffect(() => {
@@ -54,6 +47,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }, []);
 
   const logout = async () => {
+    clearAdminToken();
     await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {});
     toast('تم تسجيل الخروج');
     // تنقّل كامل حتى تُمسح الجلسة ولا تعلق الصفحة داخل أي إطار معاينة

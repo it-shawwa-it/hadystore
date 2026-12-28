@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { adminFetch } from '../../../lib/adminApi';
+import { adminFetch, withToken } from '../../../lib/adminApi';
 import { money } from '../../../lib/format';
 import { ORDER_STATUSES } from '../../../lib/data';
 
@@ -101,7 +101,7 @@ export default function AdminHomePage() {
                     <td>{o.itemsCount}</td>
                     <td><strong>{money(o.total)}</strong></td>
                     <td><span className={`status-pill status-${o.status}`}>{ORDER_STATUSES.find((s) => s.value === o.status)?.label || o.status}</span></td>
-                    <td><Link href={`/admin/orders/${o.id}/invoice`} target="_blank" className="btn btn-ghost btn-sm">فاتورة</Link></td>
+                    <td><Link href={withToken(`/admin/orders/${o.id}/invoice`)} target="_blank" className="btn btn-ghost btn-sm">فاتورة</Link></td>
                   </tr>
                 ))}
               </tbody>

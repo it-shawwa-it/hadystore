@@ -1,5 +1,6 @@
 import Link from 'next/link';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
+import { getSession, verifySessionToken } from '../../../../../../lib/auth';
 import { eq } from 'drizzle-orm';
 import { db, getSettings } from '../../../../../../lib/store';
 import * as schema from '../../../../../../db/schema';
@@ -11,8 +12,18 @@ import PrintButton from './PrintButton';
 
 export const dynamic = 'force-dynamic';
 
-export default async function InvoicePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function InvoicePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ t?: string }>;
+}) {
   const { id } = await params;
+  const { t } = await searchParams;
+  let session = await getSession();
+  if (!session && t) session = await verifySessionToken(t);
+  if (!session) redirect(`/admin/login?next=${encodeURIComponent(`/admin/orders/${id}/invoice`)}`);
   const d = await db();
   const rows = await d.select().from(schema.orders).where(eq(schema.orders.id, Number(id))).limit(1);
   if (!rows.length) notFound();

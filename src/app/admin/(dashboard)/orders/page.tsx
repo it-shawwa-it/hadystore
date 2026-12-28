@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { adminFetch } from '../../../../lib/adminApi';
+import { adminFetch, withToken } from '../../../../lib/adminApi';
 import { useToast } from '../../../../lib/toast';
 import { ORDER_STATUSES } from '../../../../lib/data';
 import { money, formatDate } from '../../../../lib/format';
@@ -180,7 +180,7 @@ export default function AdminOrdersPage() {
                   <td>
                     <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
                       <button className="btn btn-green btn-sm" onClick={() => setSelected(o)}>التفاصيل</button>
-                      <a className="btn btn-ghost btn-sm" href={`/admin/orders/${o.id}/invoice`} target="_blank" rel="noreferrer">فاتورة</a>
+                      <a className="btn btn-ghost btn-sm" href={withToken(`/admin/orders/${o.id}/invoice`)} target="_blank" rel="noreferrer">فاتورة</a>
                       <a className="btn btn-whatsapp btn-sm" href={customerWhatsApp(o.phone)} target="_blank" rel="noreferrer">واتساب العميل</a>
                       <select
                         value={o.status}
@@ -242,7 +242,7 @@ export default function AdminOrdersPage() {
                 {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
             </div>
-            <a className="btn btn-green btn-block" href={`/admin/orders/${selected.id}/invoice`} target="_blank" rel="noreferrer" style={{ marginBottom: 10 }}>🖨️ فتح الفاتورة القابلة للطباعة</a>
+            <a className="btn btn-green btn-block" href={withToken(`/admin/orders/${selected.id}/invoice`)} target="_blank" rel="noreferrer" style={{ marginBottom: 10 }}>🖨️ فتح الفاتورة القابلة للطباعة</a>
             <button className="btn btn-ghost btn-block" onClick={() => setSelected(null)}>إغلاق</button>
           </div>
         </div>

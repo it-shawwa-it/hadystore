@@ -2,6 +2,7 @@
 
 import { Suspense, useEffect, useState } from 'react';
 import Logo from '@/components/Logo';
+import { setAdminToken } from '@/lib/adminApi';
 import { useSearchParams } from 'next/navigation';
 
 function LoginInner() {
@@ -35,10 +36,14 @@ function LoginInner() {
         setLoading(false);
         return;
       }
+      if (data.token) setAdminToken(data.token);
       // تحقق فعلي من حفظ الجلسة قبل التنقل: إن لم يحفظ المتصفح الكوكي (وضع خاص/حظر تتبع)
       // نعرض السبب بوضوح بدل حلقة «دخول ثم عودة لصفحة الدخول»
       try {
-        const me = await fetch('/api/admin/me', { cache: 'no-store' });
+        const me = await fetch('/api/admin/me', {
+          cache: 'no-store',
+          headers: data.token ? { Authorization: `Bearer ${data.token}` } : {},
+        });
         if (!me.ok) {
           setError('تم قبول بيانات الدخول، لكن المتصفح لم يحفظ جلسة الدخول (الكوكيز محظورة أو أنت في وضع التصفح الخاص). اسمح بالكوكيز لهذا الموقع أو جرّب متصفح Chrome ثم حاول مرة أخرى.');
           setLoading(false);

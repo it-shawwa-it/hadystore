@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
   if (!rows.length || !verifyPassword(password, rows[0].passwordHash))
     return NextResponse.json({ error: 'بيانات الدخول غير صحيحة' }, { status: 401 });
   const token = await signSession({ id: rows[0].id, email: rows[0].email });
-  const res = NextResponse.json({ ok: true });
+  const res = NextResponse.json({ ok: true, token });
   const attrs = sessionCookieAttrs(req);
   res.cookies.set(SESSION_COOKIE, token, {
     httpOnly: true,

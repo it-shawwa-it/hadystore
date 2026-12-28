@@ -4,8 +4,13 @@ import { sessionSecretString } from './lib/secret';
 
 export const SESSION_COOKIE = 'admin_session';
 
-async function isAuthed(req: NextRequest): Promise<boolean> {
-  const token = req.cookies.get(SESSION_COOKIE)?.value;
+async function isAuthed(req: NextRequest, includeQueryToken = false): Promise<boolean> {
+  const cookieToken = req.cookies.get(SESSION_COOKIE)?.value;
+  const authHeader = req.headers.get('authorization') || '';
+  const bearerToken = authHeader.startsWith('Bearer ') ? authHeader.slice(7).trim() : '';
+  // توكن ?t= يُقبل لصفحات العرض المباشر فقط (الفاتورة) عند حظر الكوكيز في الإطارات
+  const queryToken = includeQueryToken ? req.nextUrl.searchParams.get('t') || '' : '';
+  const token = cookieToken || bearerToken || queryToken;
   if (!token) return false;
   try {
     const secret = new TextEncoder().encode(sessionSecretString());
@@ -50,13 +55,23 @@ export async function middleware(req: NextRequest) {
     }
   }
 
-  if (await isAuthed(req)) return nextWithPath(req);
+  const isInvoicePage = /^\/admin\/orders\/[^/]+\/invoice\/?$/.test(pathname);
+  if (await isAuthed(req, isInvoicePage)) return nextWithPath(req);
 
   if (isApi) return NextResponse.json({ error: 'غير مصرح — سجّل الدخول أولاً' }, { status: 401 });
-  const url = req.nextUrl.clone();
-  url.pathname = '/admin/login';
-  url.searchParams.set('next', pathname);
-  return NextResponse.redirect(url);
+
+  // الفاتورة صفحة خادم ببيانات حقيقية: حارس خادمي نظيف (307) قبل أي بثّ للصفحة
+  if (isInvoicePage) {
+    const url = req.nextUrl.clone();
+    url.pathname = '/admin/login';
+    url.searchParams.set('next', pathname);
+    url.searchParams.delete('t');
+    return NextResponse.redirect(url);
+  }
+  // صفحات اللوحة (غلاف فقط — كل البيانات عبر APIs المحمية):
+  // نمرّرها ونفرض الدخول من الـ layout (عميل، يدعم Bearer) ومن صفحات الخادم (الفاتورة)
+  // حتى تعمل اللوحة داخل إطارات المعاينة حتى لو حظر المتصفح كوكي الجلسة تماماً.
+  return nextWithPath(req);
 }
 
 export const config = {

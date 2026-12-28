@@ -8,7 +8,7 @@ import { receiptAccessUrl } from '@/lib/storage';
 
 export const dynamic = 'force-dynamic';
 
-export async function GET(_req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const d = await db();
   const rows = await d.select().from(schema.media).where(eq(schema.media.id, Number(id))).limit(1);
@@ -18,7 +18,12 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   // إيصالات الدفع محمية: لا تُعرض إلا لجلسة أدمن صالحة
   if (row.kind === 'receipt') {
     const store = await cookies();
-    const session = await verifySessionToken(store.get(SESSION_COOKIE)?.value || '');
+    let session = await verifySessionToken(store.get(SESSION_COOKIE)?.value || '');
+    if (!session) {
+      const auth = req.headers.get('authorization') || '';
+      const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+      session = await verifySessionToken(bearer || req.nextUrl.searchParams.get('t') || '');
+    }
     if (!session) return new NextResponse('غير مصرح', { status: 401 });
     const url = await receiptAccessUrl(row);
     if (url && url.startsWith('http')) return NextResponse.redirect(url);

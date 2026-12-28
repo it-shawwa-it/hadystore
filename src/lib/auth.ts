@@ -1,7 +1,7 @@
 import { sessionSecretString } from './secret';
 import { SignJWT, jwtVerify } from 'jose';
 import { scryptSync, randomBytes, timingSafeEqual } from 'crypto';
-import { cookies } from 'next/headers';
+import { cookies, headers } from 'next/headers';
 
 export const SESSION_COOKIE = 'admin_session';
 
@@ -69,9 +69,19 @@ export async function verifySessionToken(token: string): Promise<{ id: number; e
 
 export async function getSession(): Promise<{ id: number; email: string } | null> {
   const store = await cookies();
-  const token = store.get(SESSION_COOKIE)?.value;
-  if (!token) return null;
-  return verifySessionToken(token);
+  const cookieToken = store.get(SESSION_COOKIE)?.value;
+  if (cookieToken) {
+    const s = await verifySessionToken(cookieToken);
+    if (s) return s;
+  }
+  // احتياط: توكن Bearer يُرسله العميل فقط عندما يحظر المتصفح كوكيز الجلسة
+  // (إطارات المعاينة cross-site) — نفس التوكن الموقّع ونفس انتهاء الصلاحية.
+  try {
+    const auth = (await headers()).get('authorization') || '';
+    const bearer = auth.startsWith('Bearer ') ? auth.slice(7).trim() : '';
+    if (bearer) return verifySessionToken(bearer);
+  } catch {}
+  return null;
 }
 
 export async function requireAdmin(): Promise<{ id: number; email: string } | null> {
