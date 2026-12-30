@@ -21,6 +21,7 @@ export async function GET() {
   const monthOrders = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.orders).where(sql`${schema.orders.createdAt} >= ${startOfMonth}`));
   const newOrders = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.orders).where(eq(schema.orders.status, 'new')));
   const unreadMessages = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.messages).where(eq(schema.messages.isRead, false)));
+  const pendingReviews = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.productReviews).where(eq(schema.productReviews.isApproved, false)));
   const productsCount = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.products));
   const subscribersCount = countRow(await d.select({ n: sql<number>`count(*)` }).from(schema.subscribers));
 
@@ -88,6 +89,7 @@ export async function GET() {
     monthOrders,
     newOrders,
     unreadMessages,
+    pendingReviews,
     productsCount,
     subscribersCount,
     lowStock,

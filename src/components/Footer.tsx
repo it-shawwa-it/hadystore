@@ -102,6 +102,7 @@ export default function Footer({ settings }: { settings: Record<string, string> 
             <Link href="/favorites">المفضلة ❤️</Link>
             <Link href="/about">من نحن</Link>
             <Link href="/contact">تواصل معنا</Link>
+            <Link href="/faq">الأسئلة الشائعة</Link>
           </div>
           <div>
             <h4>سياسات المتجر</h4>

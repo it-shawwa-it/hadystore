@@ -147,11 +147,29 @@ export default function AdminProductsPage() {
 
   const catName = (id: number) => categories.find((c) => c.id === id)?.name || '-';
 
+  const exportProductsCsv = () => {
+    const esc = (v: any) => `"${String(v ?? '').replaceAll('"', '""')}"`;
+    const head = ['الاسم', 'SKU', 'القسم', 'السعر', 'السعر قبل الخصم', 'المخزون', 'مميز', 'ظاهر', 'الرابط'];
+    const rows = filtered.map((p: any) => [
+      p.name, p.sku || '', catName(p.categoryId), p.price, p.oldPrice ?? '', p.stock,
+      p.isFeatured ? 'نعم' : 'لا', p.isActive ? 'نعم' : 'لا', `/products/${p.slug}`,
+    ]);
+    const csv = '\uFEFF' + [head, ...rows].map((r) => r.map(esc).join(',')).join('\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = 'products.csv'; a.click();
+    URL.revokeObjectURL(url);
+    toast(`تم تصدير ${rows.length} منتج`);
+  };
+
   return (
     <div>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <h1 style={{ margin: 0 }}>📦 المنتجات</h1>
-        <button className="btn btn-primary" onClick={openNew}>+ إضافة منتج</button>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn btn-green" onClick={exportProductsCsv} disabled={!filtered.length}>📥 تصدير CSV</button>
+          <button className="btn btn-primary" onClick={openNew}>+ إضافة منتج</button>
+        </div>
       </div>
 
       <div className="filters">

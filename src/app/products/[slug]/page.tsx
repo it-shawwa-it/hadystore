@@ -1,12 +1,13 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import { getProductBySlug, getRelated, getSettings } from '@/lib/store';
+import { getProductBySlug, getRelated, getSettings, getProductReviews } from '@/lib/store';
 import { money, discountPercent } from '@/lib/format';
 import { productInquiryMessage, whatsappLink } from '@/lib/whatsapp';
 import ProductCard from '@/components/ProductCard';
 import ProductBuyBox from './ProductBuyBox';
 import FavoriteButton from '@/components/FavoriteButton';
+import ProductReviews from '@/components/ProductReviews';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,7 +35,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
   const { slug } = await params;
   const product = await getProductBySlug(slug);
   if (!product) notFound();
-  const [related, settings] = await Promise.all([getRelated(product), getSettings()]);
+  const [related, settings, ratingData] = await Promise.all([
+    getRelated(product),
+    getSettings(),
+    getProductReviews(product.id).catch(() => ({ reviews: [] as any[], count: 0, avg: 0 })),
+  ]);
   const pct = discountPercent(product.price, product.oldPrice);
   const siteU = (process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '');
   const firstImg = product.images?.[0]?.url || '/placeholder.svg';
@@ -54,6 +59,15 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       price: product.price,
       availability: product.stock > 0 ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
     },
+    ...(ratingData.count > 0
+      ? {
+          aggregateRating: {
+            '@type': 'AggregateRating',
+            ratingValue: ratingData.avg,
+            reviewCount: ratingData.count,
+          },
+        }
+      : {}),
   };
   const wa = settings.whatsapp_number
     ? whatsappLink(settings.whatsapp_number, productInquiryMessage(product, settings.product_inquiry_template))
@@ -110,6 +124,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
       </div>
 
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(productJsonLd).replace(/</g, '\\u003c') }} />
+      <ProductReviews productId={product.id} reviews={ratingData.reviews as any} avg={ratingData.avg} count={ratingData.count} />
+
       {related.length > 0 && (
         <section className="section">
           <h2 className="section-title">منتجات مشابهة</h2>

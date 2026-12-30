@@ -117,6 +117,16 @@ CREATE TABLE subscribers (
   email TEXT NOT NULL UNIQUE,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE TABLE product_reviews (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  rating INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  is_approved BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
 CREATE TABLE messages (
   id SERIAL PRIMARY KEY,
   name TEXT NOT NULL,

@@ -13,9 +13,9 @@ const MAIN_KEYS = [
   'promo_text', 'hero_title', 'hero_subtitle', 'hero_image',
   'show_categories_section', 'show_featured_section', 'show_latest_section', 'show_testimonials_section',
   'enable_cod', 'enable_vodafone', 'cod_instructions', 'vodafone_instructions', 'free_shipping_threshold',
-  'whatsapp_float_enabled', 'whatsapp_general_message', 'product_inquiry_template', 'order_whatsapp_note',
+  'whatsapp_float_enabled', 'whatsapp_general_message', 'product_inquiry_template', 'order_whatsapp_note', 'order_status_whatsapp_template',
   'seo_title', 'seo_description', 'seo_og_image',
-  'about_content', 'shipping_intro', 'returns_content', 'privacy_content', 'terms_content',
+  'about_content', 'faq_content', 'shipping_intro', 'returns_content', 'privacy_content', 'terms_content',
   'maintenance_mode', 'maintenance_message',
 ];
 
@@ -243,12 +243,14 @@ export default function AdminSettingsPage() {
             <p style={{ color: 'var(--muted)', fontSize: '0.85rem' }}>المتغيرات المتاحة: {'{name}'} اسم المنتج — {'{price}'} السعر — {'{link}'} رابط المنتج</p>
           </div>
           <div className="form-group"><label>ملاحظة إضافية تُرفق آخر رسالة الطلب على واتساب (اختياري)</label><textarea rows={2} value={store.order_whatsapp_note || ''} onChange={(e) => set('order_whatsapp_note', e.target.value)} placeholder="مثال: يتم تأكيد الطلب هاتفياً خلال ساعات العمل" /></div>
+          <div className="form-group"><label>رسالة إشعار تغيير حالة الطلب على واتساب</label><textarea rows={2} value={store.order_status_whatsapp_template || ''} onChange={(e) => set('order_status_whatsapp_template', e.target.value)} placeholder="عميلنا العزيز، تم تحديث حالة طلبك {order} إلى: {status}" /><p style={{ color: 'var(--muted)', fontSize: '0.82rem', marginTop: 4 }}>المتغيرات: {'{order}'} رقم الطلب — {'{status}'} الحالة الجديدة. تصل للعميل من زر «إشعار العميل» داخل تفاصيل كل طلب.</p></div>
         </div>
 
         <div className="form-card mb-2">
           <h3 id="pages" style={{ marginBottom: 8 , scrollMarginTop: '110px' }}>📄 محتوى الصفحات الثابتة</h3>
           <div className="alert alert-info">التنسيق: سطر يبدأ بـ «## » = عنوان، وسطر يبدأ بـ «- » = نقطة قائمة، وأي سطر آخر = فقرة.</div>
           {contentArea('صفحة «من نحن»', 'about_content', 9)}
+          {contentArea('الأسئلة الشائعة', 'faq_content', 10)}
           {contentArea('مقدمة سياسة الشحن', 'shipping_intro', 6)}
           {contentArea('سياسة الاستبدال والاسترجاع', 'returns_content', 9)}
           {contentArea('سياسة الخصوصية', 'privacy_content', 8)}

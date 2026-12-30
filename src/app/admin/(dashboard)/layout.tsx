@@ -16,6 +16,7 @@ const LINKS = [
   { href: '/admin/coupons', label: '🎟️ الكوبونات' },
   { href: '/admin/testimonials', label: '💬 آراء العملاء' },
   { href: '/admin/messages', label: '✉️ رسائل العملاء' },
+  { href: '/admin/reviews', label: '⭐ تقييمات المنتجات' },
   { href: '/admin/media', label: '🖼️ مكتبة الوسائط' },
   { href: '/admin/subscribers', label: '✉️ المشتركون' },
   { href: '/admin/team', label: '👥 فريق العمل' },
@@ -38,11 +39,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   const [pendingCount, setPendingCount] = useState(0);
   const [unreadMsg, setUnreadMsg] = useState(0);
+  const [pendingReviews, setPendingReviews] = useState(0);
   useEffect(() => {
     let alive = true;
     const tick = () =>
       adminFetch('/api/admin/stats')
-        .then((d) => { if (alive) { setPendingCount(Number(d?.newOrders || 0)); setUnreadMsg(Number(d?.unreadMessages || 0)); } })
+        .then((d) => { if (alive) { setPendingCount(Number(d?.newOrders || 0)); setUnreadMsg(Number(d?.unreadMessages || 0)); setPendingReviews(Number(d?.pendingReviews || 0)); } })
         .catch(() => {});
     tick();
     const t = setInterval(tick, 30000);
@@ -73,6 +75,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             )}
             {l.href === '/admin/messages' && unreadMsg > 0 && (
               <span style={{ background: 'var(--danger)', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: '0.75rem', marginInlineStart: 8 }}>{unreadMsg} جديد</span>
+            )}
+            {l.href === '/admin/reviews' && pendingReviews > 0 && (
+              <span style={{ background: 'var(--accent)', color: '#fff', borderRadius: 999, padding: '1px 8px', fontSize: '0.75rem', marginInlineStart: 8 }}>{pendingReviews} للمراجعة</span>
             )}
           </Link>
         ))}

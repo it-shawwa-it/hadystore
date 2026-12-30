@@ -22,6 +22,7 @@ export default function AdminOrdersPage() {
   const [checkedIds, setCheckedIds] = useState<number[]>([]);
   const [bulkStatus, setBulkStatus] = useState('');
   const [bulkBusy, setBulkBusy] = useState(false);
+  const [statusTemplate, setStatusTemplate] = useState('');
   const isNewList = useRef<boolean>(true);
   const prevPendingRef = useRef<Set<number>>(new Set());
 
@@ -64,6 +65,10 @@ export default function AdminOrdersPage() {
   };
 
   useEffect(() => { load(); }, [status, search]);
+
+  useEffect(() => {
+    fetch('/api/settings').then((r) => r.json()).then((st) => setStatusTemplate(st.order_status_whatsapp_template || '')).catch(() => {});
+  }, []);
 
   // بعد أول تحميل نفعّل التنبيه الصوتي للطلبات القادمة
   useEffect(() => {
@@ -126,6 +131,12 @@ export default function AdminOrdersPage() {
   };
 
   const label = (v: string) => ORDER_STATUSES.find((s) => s.value === v)?.label || v;
+
+  const notifyCustomer = (o: any) => {
+    const tpl = statusTemplate || 'عميلنا العزيز، تم تحديث حالة طلبك {order} إلى: {status}. شكراً لثقتك بالهادي ستور.';
+    const msg = tpl.replaceAll('{order}', o.orderNumber).replaceAll('{status}', label(o.status));
+    window.open(`${customerWhatsApp(o.phone)}?text=${encodeURIComponent(msg)}`, '_blank');
+  };
 
   return (
     <div>
@@ -241,6 +252,9 @@ export default function AdminOrdersPage() {
               <select value={selected.status} onChange={(e) => updateStatus(selected.id, e.target.value)}>
                 {ORDER_STATUSES.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
               </select>
+            <button className="btn btn-whatsapp btn-block" onClick={() => notifyCustomer(selected)} style={{ marginTop: 10 }}>
+              💬 إشعار العميل واتساب بحالة الطلب الحالية ({label(selected.status)})
+            </button>
             </div>
             <a className="btn btn-green btn-block" href={withToken(`/admin/orders/${selected.id}/invoice`)} target="_blank" rel="noreferrer" style={{ marginBottom: 10 }}>🖨️ فتح الفاتورة القابلة للطباعة</a>
             <button className="btn btn-ghost btn-block" onClick={() => setSelected(null)}>إغلاق</button>

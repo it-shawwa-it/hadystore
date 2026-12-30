@@ -148,6 +148,20 @@ export const testimonials = pgTable('testimonials', {
   createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
 });
 
+// تقييمات العملاء على المنتجات (تظهر بعد اعتماد الإدارة)
+export const productReviews = pgTable('product_reviews', {
+  id: serial('id').primaryKey(),
+  productId: integer('product_id')
+    .notNull()
+    .references(() => products.id, { onDelete: 'cascade' }),
+  name: text('name').notNull(),
+  phone: text('phone'),
+  rating: integer('rating').notNull(),
+  text: text('text').notNull(),
+  isApproved: boolean('is_approved').notNull().default(false),
+  createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+});
+
 // رسائل نموذج «تواصل معنا» (تظهر في صندوق وارد الإدارة)
 export const messages = pgTable('messages', {
   id: serial('id').primaryKey(),

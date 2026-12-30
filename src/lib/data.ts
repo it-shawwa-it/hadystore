@@ -75,10 +75,12 @@ export const SETTINGS_KEYS = [
   'whatsapp_general_message',
   'product_inquiry_template',
   'order_whatsapp_note',
+  'order_status_whatsapp_template',
   'seo_title',
   'seo_description',
   'seo_og_image',
   'about_content',
+  'faq_content',
   'shipping_intro',
   'returns_content',
   'privacy_content',
@@ -98,6 +100,26 @@ export const DEFAULT_HOME_FEATURES: HomeFeature[] = [
   { icon: '↩️', title: 'استبدال واسترجاع', desc: 'إمكانية الاستبدال والاسترجاع خلال 14 يوماً' },
   { icon: '✅', title: 'جودة مضمونة', desc: 'منتجات مختارة بعناية مع ضمان الجودة' },
 ];
+
+export const FAQ_CONTENT = `## كيف أطلب من الهادي ستور؟
+اختر المنتجات التي تعجبك وأضفها إلى السلة، ثم أكمل بياناتك في صفحة إتمام الطلب (الاسم، رقم الهاتف، المحافظة، العنوان) واختر طريقة الدفع. سنتصل بك هاتفياً لتأكيد الطلب قبل الشحن.
+
+## ما طرق الدفع المتاحة؟
+- الدفع عند الاستلام نقداً للمندوب
+- فودافون كاش: حوّل المبلغ إلى رقم المتجر وأرفق صورة إيصال التحويل مع الطلب
+
+## كم تستغرق مدة التوصيل؟
+عادة من 2 إلى 5 أيام عمل حسب المحافظة، وستصلك حالة طلبك أولاً بأول عبر صفحة تتبع الطلب ورسائل واتساب.
+
+## ماذا لو وصلني منتج تالف أو مختلف؟
+تواصل معنا فور الاستلام عبر واتساب أو صفحة اتصل بنا وسنقوم بالاستبدال أو الاسترجاع وفق سياسة الاستبدال والاسترجاع خلال 14 يوماً.
+
+## كيف أتتبع طلبي؟
+من صفحة «تتبع طلبك» أدخل رقم الطلب ورقم الهاتف المستخدم في الطلب لعرض الحالة الحالية وتفاصيل طلبك.
+
+## هل الشحن مجاني؟
+الشحن يكون برسوم رمزية حسب المحافظة، وقد تحصل على شحن مجاني عند تجاوز قيمة طلبك الحد الذي يعلنه المتجر.
+`;
 
 const ABOUT_CONTENT = `## قصتنا
 الهادي ستور هو متجرك الإلكتروني الموثوق لكل ما يحتاجه بيتك: مفروشات وملابس وأدوات منزلية بجودة عالية وأسعار منافسة، مع توصيل لجميع محافظات مصر.
@@ -202,10 +224,12 @@ export const DEFAULT_SETTINGS: Record<string, string> = {
   product_inquiry_template:
     'مرحباً الهادي ستور، أريد الاستفسار عن هذا المنتج:\nالمنتج: {name}\nالسعر: {price}\nرابط المنتج: {link}',
   order_whatsapp_note: '',
+  order_status_whatsapp_template: 'عميلنا العزيز، تم تحديث حالة طلبك {order} إلى: {status}. سنتواصل معك قريباً — شكراً لثقتك بالهادي ستور.',
   seo_title: '',
   seo_description: '',
   seo_og_image: '',
   about_content: ABOUT_CONTENT,
+  faq_content: FAQ_CONTENT,
   shipping_intro: SHIPPING_INTRO,
   returns_content: RETURNS_CONTENT,
   privacy_content: PRIVACY_CONTENT,
@@ -232,3 +256,4 @@ export function parseHomeFeatures(raw?: string | null): HomeFeature[] {
     return DEFAULT_HOME_FEATURES;
   }
 }
+

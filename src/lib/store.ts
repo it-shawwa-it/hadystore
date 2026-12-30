@@ -126,3 +126,18 @@ export async function validateCoupon(code: string, subtotal: number) {
   const discount = c.type === 'percent' ? Math.round((subtotal * c.value) / 100) : Math.min(c.value, subtotal);
   return { ok: true as const, coupon: c, discount };
 }
+
+
+/** التقييمات المعتمدة لمنتج + متوسطها وعددها (لعرضها في صفحة المنتج) */
+export async function getProductReviews(productId: number) {
+  const d = await db();
+  const rows = await d
+    .select()
+    .from(schema.productReviews)
+    .where(and(eq(schema.productReviews.productId, productId), eq(schema.productReviews.isApproved, true)))
+    .orderBy(desc(schema.productReviews.id))
+    .limit(50);
+  const count = rows.length;
+  const avg = count ? Math.round((rows.reduce((sum: number, r: any) => sum + r.rating, 0) / count) * 10) / 10 : 0;
+  return { reviews: rows, count, avg };
+}

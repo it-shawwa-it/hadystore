@@ -147,6 +147,18 @@ CREATE TABLE subscribers (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+-- تقييمات العملاء على المنتجات (تظهر بعد اعتماد الإدارة)
+CREATE TABLE product_reviews (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  rating INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  is_approved BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
 -- رسائل نموذج «تواصل معنا»
 CREATE TABLE messages (
   id SERIAL PRIMARY KEY,
@@ -194,6 +206,7 @@ ALTER TABLE media ENABLE ROW LEVEL SECURITY;
 ALTER TABLE testimonials ENABLE ROW LEVEL SECURITY;
 ALTER TABLE subscribers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+ALTER TABLE product_reviews ENABLE ROW LEVEL SECURITY;
 
 -- قراءة عامة للواجهة (المنتجات والأقسام والإعدادات والآراء الظاهرة)
 CREATE POLICY "public read categories" ON categories FOR SELECT TO anon, authenticated USING (true);
@@ -267,3 +280,19 @@ CREATE TABLE IF NOT EXISTS messages (
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 ALTER TABLE messages ENABLE ROW LEVEL SECURITY;
+
+
+-- ============================================================
+-- Migration: جدول تقييمات المنتجات (آمنة للتكرار على المشاريع القائمة)
+-- ============================================================
+CREATE TABLE IF NOT EXISTS product_reviews (
+  id SERIAL PRIMARY KEY,
+  product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+  name TEXT NOT NULL,
+  phone TEXT,
+  rating INTEGER NOT NULL,
+  text TEXT NOT NULL,
+  is_approved BOOLEAN NOT NULL DEFAULT false,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+ALTER TABLE product_reviews ENABLE ROW LEVEL SECURITY;
